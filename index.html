@@ -1111,8 +1111,10 @@
         <p class="text-xs text-gray-500">
           Pilih level tiap dimensi, lalu deskripsi tersusun otomatis dari sheet
           <b>DeskripsiKokurikuler</b>. Deskripsi tetap bisa Anda sunting. Kosongkan semua level
-          untuk menghapus data siswa pada tema ini.
+          untuk menghapus data siswa pada tema ini. Data tersimpan per semester sesuai pengaturan di tab
+          Identitas, jadi isian semester lain tidak ikut berubah.
         </p>
+        <p id="kokurPeriode" class="text-sm font-semibold text-blue-700"></p>
       </div>
 
       <div class="overflow-x-auto bg-white rounded-lg shadow wrap-cards">
@@ -4302,6 +4304,10 @@ function cetakRapor(nis) {
       .withSuccessHandler(function (data) {
         closeLoading();
         KOKUR.levelList = data.levelList || [];
+        var per = data.periode;
+        document.getElementById("kokurPeriode").textContent = per
+          ? "Periode aktif: Semester " + per.semester + (per.tahunAjaran ? " " + per.tahunAjaran : "")
+          : "";
         KOKUR.dimensi = data.dimensi || [];
         KOKUR.siswa = data.siswa || [];
         kokurRender();
