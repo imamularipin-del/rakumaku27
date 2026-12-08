@@ -5907,12 +5907,9 @@ function loadTP() {
     return;
   }
 
-  // Ambil data user login
-  const user = {
-    role: localStorage.getItem("roleUser") || "",
-    mapel: localStorage.getItem("mapelUser") || "",
-    kelas: localStorage.getItem("kelasUser") || ""
-  };
+  // Server menentukan hak akses dari ID ini (bukan dari data yang dikirim browser)
+  const idUser = localStorage.getItem("userId") || "";
+  const adalahGuru = (localStorage.getItem("roleUser") || "").toLowerCase() === "guru";
 
   notifLoading("Memuat data TP...");
 
@@ -5928,7 +5925,7 @@ function loadTP() {
         tbody.innerHTML = `
           <tr>
             <td colspan="20" class="text-center py-4 text-gray-500">
-              Tidak ada data TP
+              Tidak ada data TP${adalahGuru ? ".<br><span class=\"text-xs\">Hanya TP mapel yang Anda pesan yang tampil. Pastikan mapel sudah dipilih di tab Pesan Mapel.</span>" : ""}
             </td>
           </tr>
         `;
@@ -5992,7 +5989,7 @@ function loadTP() {
       );
 
     })
-    .getTPFiltered(user); // <-- GANTI INI
+    .getTPFiltered(idUser);
 
 }
 
@@ -6054,7 +6051,7 @@ function simpanTP(btn) {
           closeLoading();
           notifError("Gagal simpan: " + (err.message || err));
         })
-        .saveTP(data);
+        .saveTP(localStorage.getItem("userId") || "", data);
     });
 }
 
@@ -6097,7 +6094,7 @@ function hapusBarisTP(btn) {
           closeLoading();
           notifError("Gagal hapus: " + (err.message || err));
         })
-        .deleteTP(data);
+        .deleteTP(localStorage.getItem("userId") || "", data);
     });
 }
 
@@ -7980,11 +7977,8 @@ function simpanPesanMapel() {
     notifWarning("Pilih minimal 1 mapel");
     return;
   }
-  // data user login
-  const user = {
-    idUser: localStorage.getItem("idUser") || "",
-    nama: localStorage.getItem("namaUser") || ""
-  };
+  // ID pengguna (nama diambil server dari sheet Users, bukan dari browser)
+  const idUser = localStorage.getItem("userId") || "";
   // loading
   notifLoading("Menyimpan pesanan mapel...");
   google.script.run
@@ -8008,7 +8002,7 @@ function simpanPesanMapel() {
       );
     })
     // kirim ke backend
-    .savePesanMapel(user, checked);
+    .savePesanMapel(idUser, checked);
 }
 
 // ===============================
