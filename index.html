@@ -930,6 +930,11 @@
               📊 Leger & Rangking
             </button>
 
+            <button id="btnRaporKelas" onclick="cetakRaporKelas()" title="Cetak / simpan PDF rapor semua siswa di kelas ini"
+              class="hidden bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 font-semibold">
+              🖨️ Rapor Satu Kelas (PDF)
+            </button>
+
             <button onclick="editSemuaNilai()" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600">
               ✏️ Edit
             </button>
@@ -3439,6 +3444,9 @@ function unggahAbsensi() {
   const mapel = document.getElementById("filterMapel").value;
   const tbody = document.getElementById("tabelNilai");
 
+  // tombol rapor satu kelas muncul lagi hanya setelah daftar siswa berhasil dimuat
+  document.getElementById("btnRaporKelas")?.classList.add("hidden");
+
   // 🔒 VALIDASI
   if (!kelas || !mapel) {
     notifWarning("Pilih kelas dan mapel terlebih dahulu");
@@ -3471,7 +3479,9 @@ function unggahAbsensi() {
       // PANGGIL FUNGSI RENDER LOKAL UNTUK MEMOTONG DATA PER HALAMAN
       // (aturan cetak dibaca dulu dari Pesan Mapel guru; hasilnya disimpan sehingga cepat)
       siapkanAturanCetak_(function () {
-        renderPaginasiNilai(mapel, sembunyikanTombolCetak_());
+        const sembunyi = sembunyikanTombolCetak_();
+        document.getElementById("btnRaporKelas")?.classList.toggle("hidden", sembunyi || !dataNilaiSiswaMentah.length);
+        renderPaginasiNilai(mapel, sembunyi);
       });
     })
     .withFailureHandler(err => {
@@ -3856,54 +3866,8 @@ function nilaiSiswaNextPage() {
         .syncDataSiswaToMapel(mapel); // 🔹 fungsi di Code.gs
     }
   
-function cetakRapor(nis) {
-// 🔴 VALIDASI AWAL
-  if (!nis) {
-    notifWarning("NIS siswa tidak ditemukan!");
-    return;
-  }
-
-  // 🔵 LOADING
-  notifLoading("Menyiapkan data rapor...");
-
-  // ambil nama guru login
-  const namaGuru =
-    localStorage.getItem("namaUser") || "";
-
-  // ambil data rapor
-  google.script.run
-    .withSuccessHandler(data => {
-
-      // isi kode rapor...
-
-    })
-    .withFailureHandler(err => {
-
-      closeLoading();
-      notifError(
-        "Gagal mengambil data rapor: " +
-        (err.message || err)
-      );
-
-    })
-    .getRaporSiswa(nis, namaGuru);
-
-  // 1️⃣ Ambil data rapor utama
-
-  google.script.run
-    .withSuccessHandler(data => {
-
-      // tutup loading
-      closeLoading();
-
-      // ❌ DATA KOSONG
-      if (!data) {
-        notifError("Data siswa tidak ditemukan.");
-        return;
-      }
-
-      try {
-
+// Penyusun isi rapor SATU siswa (dipakai cetak satu siswa & cetak satu kelas)
+function rakitBodyRapor_(data) {
         // 🔹 Logika Catatan Rapor (TIDAK DIUBAH)
         let catatanRapor = "";
         const kelasNum = parseInt(data.kelas);
@@ -3924,70 +3888,7 @@ function cetakRapor(nis) {
 
         const absensi = data.absensi;
 
-        // 🟢 OPEN WINDOW
-        const w = window.open("", "_blank", "width=800,height=1000");
-
-        // ❌ POPUP DIBLOKIR
-        if (!w) {
-          notifError("Popup diblokir browser! Izinkan popup untuk mencetak rapor.");
-          return;
-        }
-
         let html = `
-        <html>
-        <head>
-          <title>/Info Rapor/= - ${data.nis} - ${data.namaSiswa} - ${data.kelas} - ${data.semester} - ${data.tahunAjaran}</title>
-          <style>
-            @page { size: A4; margin: 20mm; }
-            body {
-              font-family:'Times New Roman', serif;
-              line-height:1.4;
-              color:#000;
-              font-size:12px;
-              margin:0;
-              padding:0;
-            }
-            .kop-rapor { display:flex; align-items:center; text-align:center; margin-bottom:10px; }
-            .kop-rapor .logo img { width:80px; height:80px; }
-            .kop-rapor .text { flex:1; }
-            .kop-rapor h3, .kop-rapor h4 { margin:0; font-size:14px; font-weight:bold; }
-            .kop-rapor h2 { font-size:18px; margin:2px 0; font-weight:bold; text-transform: uppercase; }
-            .kop-rapor p { font-size:12px; margin:0; }
-            .garis-tebal { border:2px solid #000; margin-top:5px; }
-            .table-nilai { width:100%; border-collapse:collapse; margin-top:10px; }
-            .table-nilai th,
-            .table-nilai td {
-              border:1px solid #000;
-              padding:4px;
-              vertical-align:top;
-              font-size:11px;
-            }
-            table {
-              page-break-inside:auto;
-            }
-
-            tr {
-              page-break-inside:avoid;
-              page-break-after:auto;
-            }
-
-            thead {
-              display:table-header-group;
-            }
-
-            tfoot {
-              display:table-footer-group;
-            }
-            .table-nilai th { background:#f2f2f2; text-align:center; }
-            .table-nilai thead { display:table-header-group; }
-            .judul-bagian { margin-top:14px; font-weight:bold; font-size:12px; page-break-after:avoid; break-after:avoid; }
-            .identitas table { width:100%; border-collapse:collapse; margin-bottom:15px; }
-            .identitas td { padding:4px 8px; }
-            .footer { margin-top:40px; text-align:center; width:100%; }
-          </style>
-        </head>
-
-        <body>
 
         ${data.tampilBiodata === false ? "" : `
         <!-- ====================== HALAMAN 1 ====================== -->
@@ -4244,16 +4145,104 @@ function cetakRapor(nis) {
           </table>
         </div>
 
-        <script>
-          window.onload = function() { window.print(); };
-        <\/script>
-
-        </body>
-        </html>
         `;
 
-        // ====================== RENDER FINAL ======================
-        w.document.write(html);
+        return html;
+
+}
+
+const CSS_RAPOR_ = `
+            @page { size: A4; margin: 20mm; }
+            body {
+              font-family:'Times New Roman', serif;
+              line-height:1.4;
+              color:#000;
+              font-size:12px;
+              margin:0;
+              padding:0;
+            }
+            .kop-rapor { display:flex; align-items:center; text-align:center; margin-bottom:10px; }
+            .kop-rapor .logo img { width:80px; height:80px; }
+            .kop-rapor .text { flex:1; }
+            .kop-rapor h3, .kop-rapor h4 { margin:0; font-size:14px; font-weight:bold; }
+            .kop-rapor h2 { font-size:18px; margin:2px 0; font-weight:bold; text-transform: uppercase; }
+            .kop-rapor p { font-size:12px; margin:0; }
+            .garis-tebal { border:2px solid #000; margin-top:5px; }
+            .table-nilai { width:100%; border-collapse:collapse; margin-top:10px; }
+            .table-nilai th,
+            .table-nilai td {
+              border:1px solid #000;
+              padding:4px;
+              vertical-align:top;
+              font-size:11px;
+            }
+            table {
+              page-break-inside:auto;
+            }
+
+            tr {
+              page-break-inside:avoid;
+              page-break-after:auto;
+            }
+
+            thead {
+              display:table-header-group;
+            }
+
+            tfoot {
+              display:table-footer-group;
+            }
+            .table-nilai th { background:#f2f2f2; text-align:center; }
+            .table-nilai thead { display:table-header-group; }
+            .judul-bagian { margin-top:14px; font-weight:bold; font-size:12px; page-break-after:avoid; break-after:avoid; }
+            .identitas table { width:100%; border-collapse:collapse; margin-bottom:15px; }
+            .identitas td { padding:4px 8px; }
+            .footer { margin-top:40px; text-align:center; width:100%; }
+          `;
+
+// Bungkus isi rapor menjadi satu dokumen HTML siap cetak / simpan PDF
+function dokumenRapor_(judul, bodyHtml) {
+  const aman = String(judul).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `<html><head><meta charset="utf-8"><title>${aman}</title><style>${CSS_RAPOR_}</style></head><body>${bodyHtml}<script>window.onload = function() { window.print(); };<\/script></body></html>`;
+}
+
+function cetakRapor(nis) {
+  // 🔴 VALIDASI AWAL
+  if (!nis) {
+    notifWarning("NIS siswa tidak ditemukan!");
+    return;
+  }
+
+  // 🔵 LOADING
+  notifLoading("Menyiapkan data rapor...");
+
+  // ambil nama guru login
+  const namaGuru = localStorage.getItem("namaUser") || "";
+
+  google.script.run
+    .withSuccessHandler(data => {
+
+      // tutup loading
+      closeLoading();
+
+      // ❌ DATA KOSONG
+      if (!data) {
+        notifError("Data siswa tidak ditemukan.");
+        return;
+      }
+
+      try {
+        // 🟢 OPEN WINDOW
+        const w = window.open("", "_blank", "width=800,height=1000");
+
+        // ❌ POPUP DIBLOKIR
+        if (!w) {
+          notifError("Popup diblokir browser! Izinkan popup untuk mencetak rapor.");
+          return;
+        }
+
+        const judul = `/Info Rapor/= - ${data.nis} - ${data.namaSiswa} - ${data.kelas} - ${data.semester} - ${data.tahunAjaran}`;
+        w.document.write(dokumenRapor_(judul, rakitBodyRapor_(data)));
         w.document.close();
 
         // 🟢 SUKSES
@@ -4270,6 +4259,112 @@ function cetakRapor(nis) {
     })
     .getRaporSiswa(nis, namaGuru);
 }
+
+// Cetak / simpan PDF rapor SEMUA siswa di kelas yang sedang dipilih (tab Nilai).
+// Hasilnya satu dokumen: tiap siswa mulai di halaman baru. Di jendela cetak pilih
+// Tujuan: "Simpan sebagai PDF" untuk mendapat berkas PDF yang bisa dicetak offline.
+function cetakRaporKelas() {
+  const kelas = document.getElementById("filterKelas").value;
+  const daftar = (dataNilaiSiswaMentah || []).filter(x => x && x.nis);
+
+  if (!kelas || !daftar.length) {
+    notifWarning("Pilih kelas dan mapel dulu, tunggu daftar siswa tampil, lalu klik tombol ini.");
+    return;
+  }
+  if (sembunyikanTombolCetak_()) {
+    notifWarning("Akun Anda tidak mencetak rapor.");
+    return;
+  }
+
+  // Jendela dibuka SEKARANG (selagi klik) supaya tidak diblokir browser; diisi setelah semua data siap
+  const w = window.open("", "_blank");
+  if (!w) {
+    notifError("Popup diblokir browser! Izinkan popup untuk situs ini lalu klik lagi.");
+    return;
+  }
+  w.document.write(`<html><head><meta charset="utf-8"><title>Menyiapkan rapor kelas ${kelas}...</title></head>
+    <body style="font-family:Arial,sans-serif;padding:32px;line-height:1.6">
+    <h2>Menyiapkan rapor kelas ${kelas}...</h2>
+    <p>Mohon tunggu, jangan tutup jendela ini.</p>
+    <p style="font-size:22px"><b id="prog">0 / ${daftar.length}</b> siswa</p></body></html>`);
+  w.document.close();
+
+  const namaGuru = localStorage.getItem("namaUser") || "";
+  const hasil = new Array(daftar.length);
+  const gagal = [];
+  let berikut = 0, selesai = 0;
+
+  function progres() {
+    try { w.document.getElementById("prog").textContent = selesai + " / " + daftar.length; } catch (e) {}
+  }
+
+  function catatGagal(i, alasan) {
+    gagal.push((daftar[i].nama || daftar[i].nis) + (alasan ? " (" + alasan + ")" : ""));
+  }
+
+  function lanjut() {
+    selesai++;
+    progres();
+    if (selesai >= daftar.length) gabungkan();
+    else ambil();
+  }
+
+  function ambil() {
+    if (w.closed) return;                    // jendela ditutup = dibatalkan
+    if (berikut >= daftar.length) return;
+    const i = berikut++;
+    google.script.run
+      .withSuccessHandler(data => {
+        if (data) hasil[i] = data; else catatGagal(i, "data tidak ditemukan");
+        lanjut();
+      })
+      .withFailureHandler(err => {
+        catatGagal(i, err && err.message ? err.message : "");
+        lanjut();
+      })
+      .getRaporSiswa(daftar[i].nis, namaGuru);
+  }
+
+  function gabungkan() {
+    if (w.closed) return;
+    const potongan = [];
+    let contoh = null;
+
+    hasil.forEach((d, i) => {
+      if (!d) return;
+      try {
+        potongan.push(
+          '<div class="rapor-siswa"' + (potongan.length ? ' style="page-break-before:always;break-before:page"' : '') + '>' +
+          rakitBodyRapor_(d) + '</div>'
+        );
+        if (!contoh) contoh = d;
+      } catch (err) {
+        catatGagal(i, err.message);
+      }
+    });
+
+    if (!potongan.length) {
+      w.document.body.innerHTML = "<h2>Rapor gagal dibuat.</h2><p>" + gagal.join("<br>") + "</p>";
+      notifError("Tidak ada rapor yang berhasil dibuat.");
+      return;
+    }
+
+    const judul = `Rapor Kelas ${kelas} - ${contoh.semester} - ${contoh.tahunAjaran}`;
+    w.document.open();
+    w.document.write(dokumenRapor_(judul, potongan.join("")));
+    w.document.close();
+
+    if (gagal.length) {
+      notifWarning(`${potongan.length} rapor dibuat. Gagal (${gagal.length}): ` + gagal.slice(0, 5).join("; ") + (gagal.length > 5 ? "; ..." : ""));
+    } else {
+      notifSukses(`Rapor ${potongan.length} siswa siap. Di jendela cetak pilih "Simpan sebagai PDF".`);
+    }
+  }
+
+  // 3 permintaan berjalan bersamaan agar lebih cepat tanpa membebani server
+  for (let k = 0; k < Math.min(3, daftar.length); k++) ambil();
+}
+
   
   </script>
 
@@ -8135,9 +8230,9 @@ function unduhLegerDanRangking() {
         return;
       }
 
-      // LANGSUNG UNDUH SEBAGAI FILE EXCEL (.XLSX) ASLI
+      // UNDUH SEBAGAI FILE EXCEL (.XLSX) ASLI (isi file dikirim server, tanpa login Google)
       const link = document.createElement("a");
-      link.href = response.downloadUrl;
+      link.href = "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64," + response.data;
       link.setAttribute("download", `LEGER_KELAS_${kelasDipilih.toUpperCase()}.xlsx`);
       link.style.visibility = 'hidden';
       document.body.appendChild(link);
