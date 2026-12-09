@@ -3393,6 +3393,47 @@ function unggahAbsensi() {
       }).getMapelList();
     }
 
+    // Tombol 🖨️ Cetak di tab Nilai: yang mencetak rapor adalah GURU KELAS.
+    // Guru PJOK / PAdBP tidak mencetak rapor. Guru dianggap guru PJOK/PAdBP bila SEMUA mapel yang
+    // dipesannya (tab Pesan Mapel) hanya mapel di daftar ini; guru kelas memesan mapel kelas lainnya.
+    // Bila guru belum memesan apa pun, dipakai kolom Mapel di sheet Users.
+    // Keamanan tetap di server: guru hanya bisa mencetak rapor siswa di kelasnya sendiri.
+    const MAPEL_TANPA_CETAK = ["pjok", "padbp"];
+    let _sembunyiCetak = null, _sembunyiCetakUid = "";
+
+    function sembunyikanTombolCetak_() {
+      const role = (localStorage.getItem("roleUser") || "").toLowerCase();
+      if (role !== "guru") return false;
+      if (_sembunyiCetak !== null && _sembunyiCetakUid === (localStorage.getItem("userId") || "")) {
+        return _sembunyiCetak;
+      }
+      const mapelUser = (localStorage.getItem("mapelUser") || "").toLowerCase().trim();
+      return MAPEL_TANPA_CETAK.includes(mapelUser);   // cadangan sebelum data pesanan terbaca
+    }
+
+    function siapkanAturanCetak_(sesudah) {
+      const role = (localStorage.getItem("roleUser") || "").toLowerCase();
+      const uid = localStorage.getItem("userId") || "";
+      if (role !== "guru" || (_sembunyiCetak !== null && _sembunyiCetakUid === uid)) {
+        sesudah();
+        return;
+      }
+      const mapelUser = (localStorage.getItem("mapelUser") || "").toLowerCase().trim();
+      const selesai = function (dipesan) {
+        _sembunyiCetak = dipesan.length
+          ? dipesan.every(m => MAPEL_TANPA_CETAK.includes(m))
+          : MAPEL_TANPA_CETAK.includes(mapelUser);
+        _sembunyiCetakUid = uid;
+        sesudah();
+      };
+      google.script.run
+        .withSuccessHandler(function (list) {
+          selesai((list || []).map(m => String(m).toLowerCase().trim()).filter(Boolean));
+        })
+        .withFailureHandler(function () { selesai([]); })
+        .getMapelPesananGuru(localStorage.getItem("namaUser") || "");
+    }
+
     function loadSiswa() {
   const kelas = document.getElementById("filterKelas").value;
   const mapel = document.getElementById("filterMapel").value;
@@ -3413,10 +3454,8 @@ function unggahAbsensi() {
   const role = (localStorage.getItem("roleUser") || "").toLowerCase();
   const mapelUser = (localStorage.getItem("mapelUser") || "").toLowerCase().trim();
 
-  // 🔥 MAPEL YANG TIDAK BOLEH CETAK RAPOR
-  const mapelTerlarang = ["pjok", "padbp"];
-
-  const hideCetak = role === "guru" && mapelTerlarang.includes(mapelUser);
+  // 🔥 TOMBOL CETAK: aturan ada di MAPEL_TANPA_CETAK (di atas fungsi ini)
+  const hideCetak = sembunyikanTombolCetak_();
 
   // 🔥 LOADING
   notifLoading("Memuat data nilai siswa...");
@@ -3430,7 +3469,10 @@ function unggahAbsensi() {
       nilaiSiswaCurrentPageNum = 1;
 
       // PANGGIL FUNGSI RENDER LOKAL UNTUK MEMOTONG DATA PER HALAMAN
-      renderPaginasiNilai(mapel, hideCetak);
+      // (aturan cetak dibaca dulu dari Pesan Mapel guru; hasilnya disimpan sehingga cepat)
+      siapkanAturanCetak_(function () {
+        renderPaginasiNilai(mapel, sembunyikanTombolCetak_());
+      });
     })
     .withFailureHandler(err => {
       closeLoading();
@@ -3558,7 +3600,7 @@ function nilaiSiswaPrevPage() {
     const mapel = document.getElementById("filterMapel").value;
     const role = (localStorage.getItem("roleUser") || "").toLowerCase();
     const mapelUser = (localStorage.getItem("mapelUser") || "").toLowerCase().trim();
-    const hideCetak = role === "guru" && ["pjok", "padbp"].includes(mapelUser);
+    const hideCetak = sembunyikanTombolCetak_();
     
     renderPaginasiNilai(mapel, hideCetak);
   }
@@ -3572,7 +3614,7 @@ function nilaiSiswaNextPage() {
     const mapel = document.getElementById("filterMapel").value;
     const role = (localStorage.getItem("roleUser") || "").toLowerCase();
     const mapelUser = (localStorage.getItem("mapelUser") || "").toLowerCase().trim();
-    const hideCetak = role === "guru" && ["pjok", "padbp"].includes(mapelUser);
+    const hideCetak = sembunyikanTombolCetak_();
     
     renderPaginasiNilai(mapel, hideCetak);
   }
