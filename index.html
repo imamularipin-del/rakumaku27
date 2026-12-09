@@ -4,7 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1f6fae" />
-  <title>Rakumaku</title>
+  <title>Aplikasi Rakumaku</title>
+
+  <!-- ===== PWA: agar bisa diinstal di HP dan laptop dengan logo aplikasi ===== -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="application-name" content="Rakumaku" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Rakumaku" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1JorPSKbAIaA5K_tF2hsh-pD_8eL70rRa" />
   <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1JorPSKbAIaA5K_tF2hsh-pD_8eL70rRa" />
   <script>
@@ -133,11 +141,31 @@
     }
     .topbar-burger:hover { background: rgba(255, 255, 255, .14); }
     .topbar-burger svg, .sb-user-name svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .topbar-brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 0 1 auto; }
-    .topbar-title { font-size: 20px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; }
-    .topbar-sub { font-size: 14px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* logo + judul di kiri, tombol sidebar tepat di sebelah kanannya */
+    .topbar-left { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; }
+    .topbar-left .topbar-burger { margin-left: 4px; }
+    @media (min-width: 1024px) {
+      /* lebar blok = lebar sidebar, sehingga tombol berada di ujung kanan sidebar */
+      .topbar-left { min-width: calc(var(--nav-w) - 16px); }
+      .topbar-left .topbar-burger { margin-left: auto; }
+    }
+    .topbar-brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: none; }
+    @media (max-width: 1023px) {
+      .topbar-left { flex: 0 1 auto; }
+      .topbar-brand { flex: 0 1 auto; }
+    }
+    .topbar-logo { box-sizing: border-box; width: 36px; height: 36px; flex: none; object-fit: contain; background: #fff; border-radius: 4px; padding: 2px; }
+    /* nama aplikasi di atas, subjudul tepat di bawahnya; tinggi blok = tinggi logo */
+    .topbar-text { height: 36px; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .topbar-title { font-size: 19px; line-height: 20px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-sub { font-size: 12px; line-height: 14px; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* nama sekolah dan periode satu baris, di sisi kanan */
+    .topbar-info { flex: 1 1 0; min-width: 0; margin-left: 0; display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
+    @media (max-width: 1023px) { .topbar-info { flex: 1 0 130px; } }
+    .topbar-school { min-width: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .topbar-periode {
-      margin-left: auto; flex: none;
+      flex: none;
       font-size: 13px; font-weight: 600;
       padding: 5px 10px; border-radius: 3px;
       background: rgba(255, 255, 255, .16);
@@ -183,7 +211,20 @@
     .sb-btn-out { background: #b83b30; }
     .sb-btn-out:hover { background: #cb4a3e; }
 
-    .sb-nav { flex: 1; padding: 6px 0 24px; }
+    .sb-nav { flex: 1 0 auto; padding: 6px 0 12px; }
+    .sb-logout {
+      position: sticky; bottom: 0; flex: none; margin-top: auto;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-sizing: border-box; width: 100%;
+      min-height: calc(46px + env(safe-area-inset-bottom, 0px));
+      padding: 0 16px env(safe-area-inset-bottom, 0px);
+      background: #b83b30; color: #fff;
+      font-size: 15px; font-weight: 600;
+      border: 0; border-radius: 0; cursor: pointer;
+    }
+    .sb-logout:hover { background: #cb4a3e; }
+    .sb-logout:focus-visible { outline: 2px solid #8fd0ff; outline-offset: -2px; }
+    .sb-logout svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     #sidebarMenu .nav-item {
       display: flex; align-items: center; gap: 12px;
       width: 100%; min-height: 46px; padding: 0 16px;
@@ -274,10 +315,9 @@
     #app main thead, #app main thead.bg-blue-600 { background-color: #e6edf4; color: #2a3f55; }
     #app main thead th { font-weight: 600; white-space: nowrap; border-bottom: 2px solid #c6d3e0; }
     table.tbl-cards { min-width: 1200px; }
-    table.tbl-cards.tbl-w1000 { min-width: 1000px; }
-    table.tbl-cards.tbl-fluid { min-width: 0; }
+    table.tbl-cards.tbl-users { min-width: 1000px; }
+    table.tbl-cards.tbl-tp { min-width: 0; }
     .btn-lbl { display: none; }
-    .tp-toggle { display: none; }
     .mobile-hint { display: none; }
 
     /* modal selalu di atas topbar/sidebar */
@@ -297,15 +337,43 @@
     .msb-edit { background: #d98a0b; }
     .msb-save { background: #2a8a4a; }
 
+
+    /* ---- Bank Kokurikuler ---- */
+    #bankBody textarea { width: 100%; min-width: 210px; min-height: 96px; padding: 6px 8px; border: 1px solid #b4c2d0; border-radius: 4px; font-size: 13px; line-height: 1.4; resize: vertical; }
+    #bankBody input { width: 100%; min-width: 120px; padding: 6px 8px; border: 1px solid #b4c2d0; border-radius: 4px; }
+    #bankBody td { vertical-align: top; }
+    @media (max-width: 767px) {
+      #app .tbl-cards td.td-wide textarea { min-width: 0; font-size: 16px; }
+    }
+
+    /* ---- Kokurikuler ---- */
+    #kokurBody textarea { width: 100%; min-width: 260px; min-height: 84px; padding: 6px 8px; border: 1px solid #b4c2d0; border-radius: 4px; font-size: 13px; line-height: 1.4; resize: vertical; }
+    #kokurBody td select { min-width: 130px; }
+    #kokurBody textarea.kokur-manual { background: #fffbe6; }
+    @media (max-width: 767px) {
+      #app .tbl-cards td.td-wide textarea { min-width: 0; font-size: 16px; }
+    }
+
     /* =====================================================================
        MOBILE (≤ 767px): input nilai & absensi jadi kartu per siswa
        ===================================================================== */
     @media (max-width: 767px) {
-      .topbar-sub { display: none; }
-      .topbar-title { font-size: 19px; }
-      .topbar-periode { font-size: 12px; padding: 4px 8px; }
+      .topbar { gap: 8px; }
+      .topbar-left { gap: 6px; }
+      .topbar-left .topbar-burger { margin-left: 0; }
+      .topbar-brand { gap: 7px; }
+      .topbar-logo { width: 32px; height: 32px; }
+      .topbar-text { height: 32px; }
+      .topbar-title { font-size: 16px; line-height: 18px; }
+      .topbar-sub { font-size: 10.5px; line-height: 12px; }
+      .topbar-info { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; margin-left: 0; }
+      .topbar-school {
+        max-width: 100%; font-size: 12.5px; line-height: 1.15; text-align: left;
+        white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      }
+      .topbar-periode { font-size: 11.5px; padding: 0; background: none; opacity: .92; }
       .topbar-periode .sep { font-size: 0; }
-      .topbar-periode .sep::before { content: " · Smt "; font-size: 12px; }
+      .topbar-periode .sep::before { content: " · Smt "; font-size: 11.5px; }
       .box { padding: 14px; }
       .kv { grid-template-columns: 1fr; gap: 2px; }
       .kv dd { margin-bottom: 8px; }
@@ -324,11 +392,9 @@
       body[data-tab="nilai"] .msb { display: flex; }
       body[data-tab="nilai"] .content { padding-bottom: 88px; }
 
-      #app main section .wrap-cards { overflow: visible; background: transparent; border-top: 0; box-shadow: none; width: 100%; flex: 1 1 100%; }
-      #app main .wrap-cards > .flex.justify-between,
-      #app main .wrap-cards > .flex.items-center { padding: 10px 12px; background: #fff; border-radius: 3px; box-shadow: 0 1px 2px rgba(20, 40, 60, .1); }
+      #app main section > .wrap-cards { overflow: visible; background: transparent; border-top: 0; box-shadow: none; }
 
-      #app .tbl-cards { min-width: 0; width: 100%; border: 0; }
+      #app .tbl-cards { min-width: 0; width: 100%; }
       #app .tbl-cards, #app .tbl-cards tbody { display: block; }
       #app .tbl-cards thead { display: none; }
       #app .tbl-cards tbody tr {
@@ -349,21 +415,11 @@
       #app .tbl-cards td.td-wide { order: 4; flex: 1 0 100%; }
       #app .tbl-cards td.td-tp::before,
       #app .tbl-cards td.td-field::before,
-      #app .tbl-cards td.td-half::before,
       #app .tbl-cards td.td-wide::before {
         content: attr(data-label); display: block; margin-bottom: 3px;
         font-size: 12px; color: var(--muted); text-align: center;
       }
-      #app .tbl-cards td.td-wide::before, #app .tbl-cards td.td-half::before { text-align: left; }
-      #app .tbl-cards td.td-half { order: 3; flex: 0 0 50%; }
-      #app .tbl-cards td.td-text { order: 2; flex: 1 0 100%; padding: 0 3px 8px; font-size: 14px; color: var(--muted); }
-      #app .tbl-cards td.td-text::before { content: attr(data-label) ": "; font-weight: 600; }
-      #app .tbl-cards td select {
-        box-sizing: border-box; width: 100%; min-width: 0; height: 46px; padding: 0 8px;
-        font-size: 16px; border: 1px solid #b4c2d0; border-radius: 4px; background: #fff;
-      }
-      #app .tbl-cards td.td-aksi > div { flex: 1; display: flex; gap: 8px; width: 100%; }
-      #app .tbl-cards td.td-aksi > div > button { flex: 1; }
+      #app .tbl-cards td.td-wide::before { text-align: left; }
 
       #app .tbl-cards td input {
         box-sizing: border-box; min-width: 0;
@@ -371,7 +427,7 @@
         font-size: 16px; text-align: center;
         border: 1px solid #b4c2d0; border-radius: 4px; background: #fff;
       }
-      #app .tbl-cards td.td-wide input, #app .tbl-cards td.td-half input { padding: 0 10px; text-align: left; }
+      #app .tbl-cards td.td-wide input { padding: 0 10px; text-align: left; }
       #app .tbl-cards td input:disabled {
         pointer-events: none; opacity: 1;
         background: #eef2f6; color: #4a5b6c; -webkit-text-fill-color: #4a5b6c;
@@ -382,26 +438,66 @@
       #app .tbl-cards td.td-aksi > * { margin-left: 0; }
       #app .tbl-cards .btn-lbl { display: inline; margin-left: 6px; }
 
-      #app .tbl-cards tbody tr:not(.tp-open) td.tp-empty { display: none; }
-      #app .tbl-cards td.td-aksi { flex-wrap: wrap; }
-      #app .tbl-cards td.td-aksi .tp-toggle {
-        display: block; order: -1; flex: 1 0 100%; min-height: 42px;
-        border-radius: 4px; background: var(--blue-l); color: var(--blue-d); font-weight: 600; font-size: 14px;
+      /* ---- kartu untuk Data Siswa, Pengguna, dan TP ---- */
+      #app .wrap-cards { overflow: visible; background: transparent; border-top: 0; box-shadow: none; }
+      #app .tbl-cards td:empty { display: none; }
+      #app .tbl-cards td.tp-kosong { display: none; }
+
+      #app .tbl-cards td.td-half { order: 3; flex: 0 0 50%; }
+      #app .tbl-cards td.td-half::before {
+        content: attr(data-label); display: block; margin-bottom: 3px;
+        font-size: 12px; color: var(--muted);
       }
-      /* Prev / Next sejajar */
-      #app main .wrap-cards .space-x-2 { display: flex; gap: 8px; }
-      #app main .wrap-cards .space-x-2 > * { margin-left: 0; }
+      #app .tbl-cards td.td-half input { padding: 0 10px; text-align: left; }
+      #app .tbl-cards td.td-teks { font-size: 14px; line-height: 1.4; color: var(--ink); word-break: break-word; }
+      #app .tbl-cards td select {
+        box-sizing: border-box; width: 100%; height: 46px; padding: 0 8px;
+        font-size: 16px; border: 1px solid #b4c2d0; border-radius: 4px; background: #fff;
+      }
 
-      /* toolbar Excel TP */
-      #tpExcelBar { flex-wrap: wrap; justify-content: flex-start; gap: 8px; width: 100%; }
-      #tpExcelBar > div { flex-wrap: wrap; width: 100%; margin-bottom: 0; }
-      #uploadTPFile { width: 100%; }
-      #tpExcelBar button { flex: 1 1 auto; }
+      /* urutan tampil kartu Pengguna (urutan sel di DOM tidak diubah) */
+      #app #tabelUsers > tr > td:nth-child(1) { order: 1; }
+      #app #tabelUsers > tr > td:nth-child(2) { order: 2; }
+      #app #tabelUsers > tr > td:nth-child(3) { order: 3; }
+      #app #tabelUsers > tr > td:nth-child(7) { order: 4; }
+      #app #tabelUsers > tr > td:nth-child(4) { order: 5; }
+      #app #tabelUsers > tr > td:nth-child(5) { order: 6; }
+      #app #tabelUsers > tr > td:nth-child(6) { order: 7; }
 
-      /* modal edit: bisa digulir & tidak keluar layar */
-      #modalTP > div, #modalSiswa > div, #modalEditUser > div { max-height: 94vh; max-height: 94dvh; overflow-y: auto; }
-      #modalSiswa > div { padding: 16px; }
-      #modalContentTP { max-height: 56vh; }
+      /* urutan tampil kartu TP */
+      #app #tabelTP > tr > td:nth-child(1) { order: 1; }
+      #app #tabelTP > tr > td:nth-child(2),
+      #app #tabelTP > tr > td:nth-child(3) { order: 2; }
+      #app #tabelTP td.td-aksi { order: 9; }
+
+      /* bar unggah/unduh TP: susun ke bawah */
+      #tpExcelBar { flex-wrap: wrap; gap: 8px; }
+      #tpExcelBar > div { width: 100%; margin-bottom: 0; flex-wrap: wrap; }
+      #tpExcelBar input[type="file"] { width: 100%; }
+      #tpExcelBar button { width: 100%; min-height: 44px; }
+
+      /* navigasi halaman jadi kartu sendiri */
+      #app .pager { padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 1px 2px rgba(20, 40, 60, .1); }
+      #app .pager button { min-height: 44px; padding-left: 14px; padding-right: 14px; }
+
+      /* jendela edit: muat di layar HP, huruf 16px agar tidak di-zoom iOS */
+      #modalTP > div, #modalSiswa > div { width: 94%; max-height: 92vh; overflow-y: auto; padding: 14px; }
+      #modalTP :is(input, textarea, select),
+      #modalSiswa :is(input, textarea, select),
+      #modalEditUser :is(input, textarea, select) { font-size: 16px; min-height: 44px; }
+      #modalContentTP textarea { min-height: 76px; }
+      #modalTP button, #modalSiswa button, #modalEditUser button { min-height: 44px; }
+    }
+
+    /* HP: judul aplikasi diprioritaskan, subjudul dipotong titik-titik bila perlu */
+    @media (max-width: 767px) {
+      .topbar-sub { width: 0; min-width: 100%; }
+      .topbar-info { flex: 1 0 108px; }
+    }
+    /* HP sangat sempit: singkat penulisan periode dan sembunyikan kata "Aplikasi" */
+    @media (max-width: 400px) {
+      .topbar-periode .sep::before { content: " · "; }
+      .topbar-prefix { display: none; }
     }
 
   </style>
@@ -563,15 +659,23 @@
 
     <!-- ===== TOPBAR ===== -->
     <header class="topbar">
-      <button type="button" id="btnMenu" class="topbar-burger" aria-label="Buka atau tutup menu" aria-controls="sidebarMenu" aria-expanded="false" onclick="toggleSidebar()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-      </button>
-      <div class="topbar-brand">
-        <span class="topbar-title">Rakumaku</span>
-        <span class="topbar-sub">Rapor Sekolah Kuningan</span>
+      <div class="topbar-left">
+        <div class="topbar-brand">
+          <img id="logoSekolah" class="topbar-logo" src="https://lh3.googleusercontent.com/d/1JorPSKbAIaA5K_tF2hsh-pD_8eL70rRa" alt="Logo Rakumaku" />
+          <div class="topbar-text">
+            <span class="topbar-title"><span class="topbar-prefix">Aplikasi </span>Rakumaku</span>
+            <span class="topbar-sub">Rapor Kurikulum Merdeka Kuningan</span>
+          </div>
+        </div>
+        <button type="button" id="btnMenu" class="topbar-burger" aria-label="Buka atau tutup menu" aria-controls="sidebarMenu" aria-expanded="false" onclick="toggleSidebar()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
       </div>
-      <div class="topbar-periode">
-        <span id="tahunAjaran">-</span><span class="sep"> — Semester </span><span id="semester">-</span>
+      <div class="topbar-info">
+        <span id="namaSekolah" class="topbar-school">Nama Sekolah</span>
+        <span class="topbar-periode">
+          <span id="tahunAjaran">-</span><span class="sep"> — Semester </span><span id="semester">-</span>
+        </span>
       </div>
     </header>
 
@@ -580,17 +684,11 @@
 
       <!-- ===== SIDEBAR KIRI ===== -->
       <aside id="sidebarMenu" class="sidebar" aria-label="Menu utama">
-        <div class="sb-school">
-          <img id="logoSekolah" src="https://lh3.googleusercontent.com/d/1JorPSKbAIaA5K_tF2hsh-pD_8eL70rRa" alt="Logo sekolah" />
-          <div id="namaSekolah" class="sb-school-name">Nama Sekolah</div>
-        </div>
-
         <div id="userInfo" class="sb-user hidden">
           <p class="sb-user-name"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span id="displayUser"></span></p>
           <select id="syncMapelSelect" class="sb-select hidden" aria-label="Mapel sinkronisasi"></select>
           <div class="sb-actions">
             <button type="button" id="btnSinkronisasi" onclick="jalankanSinkronisasi()" class="sb-btn sb-btn-sync hidden">Sinkronisasi</button>
-            <button type="button" onclick="logout()" class="sb-btn sb-btn-out">Keluar</button>
           </div>
         </div>
 
@@ -598,6 +696,8 @@
         <button type="button" onclick="showTab('beranda')" id="tabBeranda" class="nav-item bg-gray-300"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Beranda</span></button>
         <button type="button" onclick="showTab('nilai')" id="tabNilai" class="nav-item bg-blue-600 text-white"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12a3 3 0 013 3v13H7a3 3 0 01-3-3V4z"/><path d="M8 9h7M8 13h7"/></svg><span>Nilai</span></button>
         <button type="button" onclick="showTab('absensi')" id="tabAbsensi" class="nav-item bg-gray-300"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Absensi</span></button>
+        <button type="button" onclick="showTab('kokurikuler')" id="tabKokurikuler" class="nav-item bg-gray-300 hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg><span>Kokurikuler</span></button>
+        <button type="button" onclick="showTab('bankkokurikuler')" id="tabBankKokurikuler" class="nav-item bg-gray-300 hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2V5z"/><path d="M4 19a2 2 0 012-2h12M9 7h6M9 11h6"/></svg><span>Bank Kokurikuler</span></button>
         <button type="button" onclick="showTab('tp')" id="tabTp" class="nav-item bg-gray-300 hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Tujuan Pembelajaran</span></button>
         <button type="button" onclick="showTab('pesanmapel')" id="tabPesanMapel" class="nav-item bg-gray-300 hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Pesan Mapel</span></button>
         <button type="button" onclick="showTab('nilaisiswa')" id="tabNilaiSaya" class="nav-item bg-gray-300 hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Nilai Saya</span></button>
@@ -608,6 +708,11 @@
         <button type="button" onclick="showTab('users')" id="tabUsers" class="nav-item bg-gray-300"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.8-5.5 6.5-5.5s6.5 1.9 6.5 5.5"/><path d="M16 4.7a3.5 3.5 0 010 6.6M18.5 14.8c1.8.8 3 2.4 3 5.2"/></svg><span>Pengguna</span></button>
         <button type="button" onclick="showTab('appinfo')" id="tabAppInfo" class="nav-item bg-gray-300 hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg><span>Info Aplikasi</span></button>
         </nav>
+
+        <button type="button" onclick="logout()" class="sb-logout">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.6a8 8 0 1011.4 0"/></svg>
+          <span>Keluar</span>
+        </button>
       </aside>
 
       <!-- ===== KONTEN ===== -->
@@ -975,6 +1080,134 @@
 
     </section>
 
+    <!-- ================= TAB KOKURIKULER ================= -->
+    <section id="tab-content-kokurikuler" class="hidden space-y-4">
+
+      <h2 class="text-xl md:text-2xl font-bold text-gray-800">
+        🌟 Kokurikuler — Penguatan Dimensi Profil Lulusan
+      </h2>
+
+      <div class="bg-white p-4 rounded-lg shadow space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div>
+            <label class="text-sm text-gray-600">Kelas</label>
+            <select id="kokurKelas" class="border px-3 py-2 rounded w-full" onchange="kokurMuatTema()">
+              <option value="">Pilih Kelas</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-sm text-gray-600">Tema / Kegiatan</label>
+            <select id="kokurTema" class="border px-3 py-2 rounded w-full" onchange="kokurMuatSiswa()">
+              <option value="">Pilih Tema</option>
+            </select>
+          </div>
+          <div>
+            <button type="button" id="kokurBtnSemua" onclick="kokurSimpanSemua()"
+              class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 w-full">
+              💾 Simpan Semua
+            </button>
+          </div>
+        </div>
+        <p class="text-xs text-gray-500">
+          Pilih level tiap dimensi, lalu deskripsi tersusun otomatis dari sheet
+          <b>DeskripsiKokurikuler</b>. Deskripsi tetap bisa Anda sunting. Kosongkan semua level
+          untuk menghapus data siswa pada tema ini. Data tersimpan per semester sesuai pengaturan di tab
+          Identitas, jadi isian semester lain tidak ikut berubah.
+        </p>
+        <p id="kokurPeriode" class="text-sm font-semibold text-blue-700"></p>
+      </div>
+
+      <div class="overflow-x-auto bg-white rounded-lg shadow wrap-cards">
+        <table class="tbl-cards w-full table-auto text-sm">
+          <thead id="kokurHead" class="bg-gray-200 text-gray-700"></thead>
+          <tbody id="kokurBody">
+            <tr><td class="px-3 py-6 text-center text-gray-500">Pilih kelas dan tema terlebih dahulu.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= TAB BANK KOKURIKULER (admin / superadmin) ================= -->
+    <section id="tab-content-bankkokurikuler" class="hidden space-y-4">
+
+      <h2 class="text-xl md:text-2xl font-bold text-gray-800">
+        📚 Bank Deskripsi Kokurikuler
+      </h2>
+
+      <div class="bg-white p-4 rounded-lg shadow space-y-3">
+        <p class="text-sm text-gray-600">
+          Khusus admin / superadmin. Atur tema, dimensi, dan kalimat deskripsi tiap level. Isi tabel ini
+          menjadi dropdown tema di tab <b>Kokurikuler</b> dan menjadi sumber deskripsi otomatis di rapor.
+          Gunakan <b>{nama}</b> bila ingin nama siswa muncul di kalimat. Kolom Kelas: <b>semua</b>, atau
+          daftar seperti <b>4;5;6</b>.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="text-sm text-gray-600">Tampilkan tema</label>
+            <select id="bankFilterTema" class="border px-3 py-2 rounded w-full" onchange="bankRender()"></select>
+          </div>
+          <div>
+            <button type="button" onclick="bankTambah()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full">➕ Tambah baris</button>
+          </div>
+          <div>
+            <button type="button" onclick="bankIsiBawaan()" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700 w-full">📥 Tambah bank bawaan</button>
+          </div>
+          <div>
+            <button type="button" id="bankBtnSimpan" onclick="bankSimpan()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 w-full">💾 Simpan Semua</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 border-t pt-3">
+          <button type="button" onclick="bankUnduh()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">📥 Unduh Excel</button>
+
+          <input type="file" id="bankFileExcel" accept=".xlsx,.xls" class="border rounded px-2 py-1 text-sm">
+
+          <select id="bankModeUnggah" class="border rounded px-2 py-2 text-sm">
+            <option value="gabung">Gabung (tidak menghapus baris lama)</option>
+            <option value="ganti">Ganti semua isi bank</option>
+          </select>
+
+          <button type="button" onclick="bankUnggah()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded">📤 Unggah Excel</button>
+
+          <button type="button" onclick="bankMuatUlang()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded">↻ Muat ulang</button>
+        </div>
+        <p class="text-xs text-gray-500">
+          Unggah hanya memasukkan isi file ke tabel sebagai <b>pratinjau</b>. Tidak ada yang tersimpan ke
+          spreadsheet sampai Anda menekan <b>Simpan Semua</b>. Mode <b>Gabung</b>: baris dengan Kelas, Tema, dan
+          Dimensi yang sama diperbarui, baris baru ditambahkan, dan sel kosong di file tidak menghapus kalimat lama.
+        </p>
+
+        <p class="text-xs text-amber-700">
+          Perhatian: jangan mengganti nama Tema atau Dimensi yang sudah dipakai menilai siswa. Data siswa lama
+          menyimpan nama aslinya dan dimensinya bisa tidak terbaca. Untuk tema baru, tambahkan baris baru.
+          Perubahan baru tersimpan setelah menekan <b>Simpan Semua</b>.
+        </p>
+        <p id="bankStatus" class="text-xs text-gray-500"></p>
+        <datalist id="bankDimensiList"></datalist>
+        <datalist id="bankTemaList"></datalist>
+      </div>
+
+      <div class="overflow-x-auto bg-white rounded-lg shadow wrap-cards">
+        <table class="tbl-cards w-full table-auto text-sm">
+          <thead class="bg-gray-200 text-gray-700">
+            <tr>
+              <th class="px-2 py-2">No</th>
+              <th class="px-2 py-2">Kelas</th>
+              <th class="px-2 py-2">Tema</th>
+              <th class="px-2 py-2">Dimensi</th>
+              <th class="px-2 py-2">Perlu Bimbingan</th>
+              <th class="px-2 py-2">Cukup</th>
+              <th class="px-2 py-2">Baik</th>
+              <th class="px-2 py-2">Sangat Baik</th>
+              <th class="px-2 py-2">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="bankBody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- ================= TAB PESAN MAPEL ================= -->
     <section id="tab-content-pesanmapel" class="hidden space-y-4">
       <h2 class="text-2xl font-bold text-gray-800">
@@ -1022,6 +1255,8 @@
 
     <p id="tpExcelHint" class="text-xs text-gray-500 mb-1 hidden"></p>
 
+    <p class="mobile-hint mb-2">TP yang masih kosong disembunyikan di HP. Ketuk ✏️ untuk melihat lengkap atau mengisi semua TP, lalu 💾 untuk menyimpan.</p>
+
     <div id="tpExcelBar" class="flex justify-end mb-2">
       
       <div class="mb-3 flex items-center gap-2">
@@ -1044,7 +1279,7 @@
     </div>
 
     <div class="overflow-auto wrap-cards">
-      <table class="tbl-cards tbl-fluid w-full border text-sm">
+      <table class="tbl-cards tbl-tp w-full border text-sm">
         <thead class="bg-gray-200">
           <tr>
             <th class="border px-2 py-1">Mapel</th>
@@ -1091,7 +1326,7 @@
         <!-- RESET -->
         <button
           onclick="clearSearchSiswa()"
-          class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">
+          class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 flex-1 md:flex-none">
 
           Reset
 
@@ -1134,12 +1369,12 @@
           type="file"
           id="excelUploadSiswa"
           accept=".xls,.xlsx,.csv"
-          class="border px-2 py-2 rounded text-sm">
+          class="border px-2 py-2 rounded text-sm w-full md:w-auto">
 
         <!-- UPLOAD -->
         <button
           onclick="uploadSiswaExcel()"
-          class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+          class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex-1 md:flex-none">
 
           ⬆️ Unggah
 
@@ -1148,7 +1383,7 @@
         <!-- TAMBAH -->
         <button
           onclick="tambahSiswaForm()"
-          class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+          class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex-1 md:flex-none">
 
           ➕ Tambah
 
@@ -1158,8 +1393,9 @@
 
     </div>
     
+    <p class="mobile-hint">Ketuk Edit pada kartu siswa untuk mengubah data, atau Hapus untuk menghapusnya.</p>
     <div class="overflow-x-auto bg-white rounded shadow wrap-cards">
-      <table class="tbl-cards w-full text-sm">
+      <table class="tbl-cards min-w-[1200px] w-full text-sm">
         <thead class="bg-gray-200">
           <tr>
             <th>NIS</th>
@@ -1172,7 +1408,7 @@
         </thead>
         <tbody id="tabelSiswa"></tbody>
       </table>
-      <div class="flex justify-between items-center mt-4">
+      <div class="pager flex justify-between items-center flex-wrap gap-2 mt-4">
         <div
           id="siswaInfoPage"
           class="text-sm text-gray-600">
@@ -1470,7 +1706,7 @@
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
 
         <!-- Search -->
-        <div class="flex gap-2 items-center">
+        <div class="flex flex-wrap gap-2 items-center">
           <input
             type="text"
             id="searchUser"
@@ -1481,7 +1717,7 @@
           <!-- 🔥 SIMPAN SEMUA -->
           <button
             onclick="simpanSemuaUsers()"
-            class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow transition">
+            class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow transition flex-1 md:flex-none">
             💾 Simpan Semua
           </button>
         </div>
@@ -1507,8 +1743,9 @@
       </div>
       <div class="flex flex-wrap gap-3 mb-4">
       
-      <div class="overflow-x-auto bg-white rounded-lg shadow wrap-cards">
-        <table class="tbl-cards tbl-w1000 w-full table-auto text-sm">
+      <p class="mobile-hint w-full">Ubah isian di kartu pengguna, lalu ketuk Simpan pada kartu itu. Simpan Semua menyimpan seluruh kartu di halaman ini.</p>
+      <div class="overflow-x-auto bg-white rounded-lg shadow wrap-cards w-full">
+        <table class="tbl-cards tbl-users min-w-[1000px] w-full table-auto text-sm">
           <thead class="bg-gray-200">
             <tr>
               <th>ID</th>
@@ -1524,7 +1761,7 @@
           <tbody id="tabelUsers"></tbody>
         </table>
         <!-- ================= PAGINATION USERS ================= -->
-        <div class="flex items-center justify-between mt-4">
+        <div class="pager flex items-center justify-between flex-wrap gap-2 mt-4">
 
           <div class="text-sm text-gray-600" id="userInfoPage">
             Menampilkan data
@@ -2811,6 +3048,8 @@ function unggahAbsensi() {
       const allTabs = [
         "tabNilai",
         "tabAbsensi",
+        "tabKokurikuler",
+        "tabBankKokurikuler",
         "tabIdentitas",
         "tabUsers",
         "tabAppInfo",
@@ -2861,6 +3100,13 @@ function unggahAbsensi() {
           ?.classList.remove("hidden");
 
         document.getElementById("tabAbsensi")
+          ?.classList.remove("hidden");
+
+        document.getElementById("tabKokurikuler")
+          ?.classList.remove("hidden");
+
+        // Bank Kokurikuler: khusus admin / superadmin
+        document.getElementById("tabBankKokurikuler")
           ?.classList.remove("hidden");
 
         document.getElementById("tabIdentitas")
@@ -2988,6 +3234,9 @@ function unggahAbsensi() {
         if (!mapelTanpaAbsensi.includes(mapel)) {
 
           document.getElementById("tabAbsensi")
+            ?.classList.remove("hidden");
+
+          document.getElementById("tabKokurikuler")
             ?.classList.remove("hidden");
 
         }
@@ -3671,6 +3920,7 @@ function cetakRapor(nis) {
             }
             .table-nilai th { background:#f2f2f2; text-align:center; }
             .table-nilai thead { display:table-header-group; }
+            .judul-bagian { margin-top:14px; font-weight:bold; font-size:12px; page-break-after:avoid; break-after:avoid; }
             .identitas table { width:100%; border-collapse:collapse; margin-bottom:15px; }
             .identitas td { padding:4px 8px; }
             .footer { margin-top:40px; text-align:center; width:100%; }
@@ -3747,8 +3997,9 @@ function cetakRapor(nis) {
           </table>
         </div>
 
-        <!-- TABEL NILAI -->
-        <table class="table-nilai">
+        <!-- A. INTRAKURIKULER -->
+        <div class="judul-bagian" style="margin-top:0;">A. Intrakurikuler</div>
+        <table class="table-nilai" style="margin-top:4px;">
           <thead>
             <tr>
               <th>No.</th>
@@ -3816,104 +4067,92 @@ function cetakRapor(nis) {
 
         });
 
-        // ====================== ABSENSI DIMASUKKAN DI SINI ======================
+        // ====================== PENATAAN BAGIAN RAPOR ======================
+        const kokurEscape = t => String(t == null ? "" : t)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+        // ---- B. KOKURIKULER (selalu tampil; "-" bila belum ada data) ----
+        const kokurData = Array.isArray(data.kokurikuler) ? data.kokurikuler : [];
+        const barisKokur = kokurData.length
+          ? kokurData.map((k, i) => `
+            <tr>
+              <td style="text-align:center">${i + 1}</td>
+              <td>${kokurEscape(k.tema)}</td>
+              <td>${kokurEscape(k.dimensi)}</td>
+              <td>${kokurEscape(k.deskripsi)}</td>
+            </tr>`).join("")
+          : `<tr><td colspan="4" style="text-align:center">-</td></tr>`;
+
+        const htmlKokur = `
+        <div class="judul-bagian">B. Kokurikuler</div>
+        <table class="table-nilai" style="margin-top:4px;">
+          <thead>
+            <tr>
+              <th style="width:5%">No.</th>
+              <th style="width:22%">Kegiatan Kokurikuler</th>
+              <th style="width:20%">Dimensi Profil Lulusan</th>
+              <th>Deskripsi Capaian</th>
+            </tr>
+          </thead>
+          ${barisKokur}
+        </table>`;
+
+        // ---- C. EKSTRAKURIKULER ----
+        const adaEkskul = !!String(absensi.ekskul || "").trim();
+        const barisEkskul = adaEkskul
+          ? `<tr>
+              <td style="text-align:center">1</td>
+              <td>${kokurEscape(absensi.ekskul)}</td>
+              <td style="text-align:center">${kokurEscape(absensi.nilaiEkskul || "-")}</td>
+              <td>${kokurEscape(absensi.ketEkskul || "-")}</td>
+            </tr>`
+          : `<tr><td colspan="4" style="text-align:center">-</td></tr>`;
+
+        const htmlEkskul = `
+        <div class="judul-bagian">C. Ekstrakurikuler</div>
+        <table class="table-nilai" style="margin-top:4px;">
+          <thead>
+            <tr>
+              <th style="width:5%">No.</th>
+              <th style="width:35%">Kegiatan Ekstrakurikuler</th>
+              <th style="width:15%">Predikat / Nilai</th>
+              <th>Keterangan</th>
+            </tr>
+          </thead>
+          ${barisEkskul}
+        </table>`;
+
+        // ---- KETIDAKHADIRAN & DATA PERIODIK (berdampingan, di bawah C) ----
+        const tbTampil = absensi.tb ? `${kokurEscape(absensi.tb)} cm` : "-";
+        const bbTampil = absensi.bb ? `${kokurEscape(absensi.bb)} kg` : "-";
+
+        const htmlHadirPeriodik = `
+        <table style="width:100%; margin-top:14px; border-collapse:collapse;">
+          <tr>
+            <td style="width:50%; vertical-align:top; padding-right:6px;">
+              <table class="table-nilai" style="width:100%; margin-top:0;">
+                <tr><th colspan="2">Ketidakhadiran</th></tr>
+                <tr><td style="width:60%">Sakit</td><td style="text-align:center">${absensi.sakit || 0} hari</td></tr>
+                <tr><td>Izin</td><td style="text-align:center">${absensi.izin || 0} hari</td></tr>
+                <tr><td>Tanpa Keterangan (Alpa)</td><td style="text-align:center">${absensi.alpa || 0} hari</td></tr>
+              </table>
+            </td>
+            <td style="width:50%; vertical-align:top; padding-left:6px;">
+              <table class="table-nilai" style="width:100%; margin-top:0;">
+                <tr><th colspan="2">Data Periodik</th></tr>
+                <tr><td style="width:60%">Tinggi Badan</td><td style="text-align:center">${tbTampil}</td></tr>
+                <tr><td>Berat Badan</td><td style="text-align:center">${bbTampil}</td></tr>
+              </table>
+            </td>
+          </tr>
+        </table>`;
+
+        // ====================== SUSUN: A (tabel nilai) -> B -> C -> Ketidakhadiran & Periodik ======================
         html += `
         </table>
-        <table style="width:100%; margin-top:20px; border-collapse:collapse;">
-            <tr>
-
-              <!-- REKAP KEHADIRAN -->
-              <td style="width:33%; vertical-align:top; padding-right:5px;">
-
-                <table class="table-nilai" style="width:100%;">
-                  <tr>
-                    <th colspan="3">Rekapitulasi Kehadiran</th>
-                  </tr>
-
-                  <tr>
-                    <th>Sakit</th>
-                    <th>Izin</th>
-                    <th>Alpa</th>
-                  </tr>
-
-                  <tr>
-                    <td style="text-align:center">
-                      ${absensi.sakit || 0}
-                    </td>
-
-                    <td style="text-align:center">
-                      ${absensi.izin || 0}
-                    </td>
-
-                    <td style="text-align:center">
-                      ${absensi.alpa || 0}
-                    </td>
-                  </tr>
-                </table>
-
-              </td>
-
-
-              <!-- PERIODIK -->
-              <td style="width:33%; vertical-align:top; padding:0 5px;">
-
-                <table class="table-nilai" style="width:100%;">
-                  <tr>
-                    <th colspan="2">Data Periodik</th>
-                  </tr>
-
-                  <tr>
-                    <th>Tinggi</th>
-                    <td style="text-align:center">
-                      ${absensi.tb || "-"} cm
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <th>Berat</th>
-                    <td style="text-align:center">
-                      ${absensi.bb || "-"} kg
-                    </td>
-                  </tr>
-                </table>
-
-              </td>
-
-
-              <!-- EKSKUL -->
-              <td style="width:34%; vertical-align:top; padding-left:5px;">
-
-                <table class="table-nilai" style="width:100%;">
-                  <tr>
-                    <th colspan="3">Ekstrakurikuler</th>
-                  </tr>
-
-                  <tr>
-                    <th>Kegiatan</th>
-                    <th>Nilai</th>
-                    <th>Ket</th>
-                  </tr>
-
-                  <tr>
-                    <td>
-                      ${absensi.ekskul || "-"}
-                    </td>
-
-                    <td style="text-align:center">
-                      ${absensi.nilaiEkskul || "-"}
-                    </td>
-
-                    <td>
-                      ${absensi.ketEkskul || "-"}
-                    </td>
-                  </tr>
-                </table>
-
-              </td>
-
-            </tr>
-          </table>
-        </div>
+        ${htmlKokur}
+        ${htmlEkskul}
+        ${htmlHadirPeriodik}
 
         <br><strong>Catatan Rapor:</strong><br>
         ${catatanRapor}
@@ -3972,6 +4211,703 @@ function cetakRapor(nis) {
     .getRaporSiswa(nis, namaGuru);
 }
   
+  </script>
+
+
+  <!-- ================= KOKURIKULER (input & deskripsi otomatis) ================= -->
+  <script>
+  var KOKUR = { kelas: "", tema: "", levelList: [], dimensi: [], siswa: [] };
+
+  function kokurEsc(t) {
+    return String(t == null ? "" : t)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function kokurUser() { return localStorage.getItem("userId") || ""; }
+
+  // Susun deskripsi dari bank kalimat (aturan sama dengan di server)
+  function kokurSusun(nama, levels) {
+    var kal = [];
+    KOKUR.dimensi.forEach(function (d) {
+      var lv = levels[d.dimensi];
+      var k = lv && d.levels ? d.levels[lv] : "";
+      if (k) kal.push(String(k).replace(/\{nama\}/gi, nama));
+    });
+    return kal.join(" ");
+  }
+
+  function kokurBukaTab() {
+    var sel = document.getElementById("kokurKelas");
+    var src = document.getElementById("filterKelasAbsensi");
+    var lama = sel.value;
+
+    if (src && src.options.length > 1) {
+      sel.innerHTML = src.innerHTML;
+      if (lama) sel.value = lama;
+      return;
+    }
+    // cadangan: ambil dari server bila dropdown Absensi belum terisi
+    google.script.run
+      .withSuccessHandler(function (list) {
+        sel.innerHTML = '<option value="">Pilih Kelas</option>' +
+          (list || []).map(function (k) { return '<option value="' + kokurEsc(k) + '">' + kokurEsc(k) + '</option>'; }).join("");
+        if (lama) sel.value = lama;
+      })
+      .getKelasList();
+  }
+
+  function kokurReset(pesan) {
+    document.getElementById("kokurHead").innerHTML = "";
+    document.getElementById("kokurBody").innerHTML =
+      '<tr><td class="px-3 py-6 text-center text-gray-500">' + kokurEsc(pesan) + '</td></tr>';
+    KOKUR.siswa = []; KOKUR.dimensi = [];
+  }
+
+  function kokurMuatTema() {
+    var kelas = document.getElementById("kokurKelas").value;
+    var selTema = document.getElementById("kokurTema");
+    selTema.innerHTML = '<option value="">Pilih Tema</option>';
+    KOKUR.kelas = kelas; KOKUR.tema = "";
+    kokurReset("Pilih kelas dan tema terlebih dahulu.");
+    if (!kelas) return;
+
+    notifLoading("Memuat tema...");
+    google.script.run
+      .withSuccessHandler(function (list) {
+        closeLoading();
+        list = list || [];
+        if (!list.length) {
+          notifWarning("Belum ada tema untuk kelas ini. Isi dulu sheet DeskripsiKokurikuler.");
+          return;
+        }
+        list.forEach(function (t) {
+          var o = document.createElement("option");
+          o.value = t; o.textContent = t;
+          selTema.appendChild(o);
+        });
+        if (list.length === 1) { selTema.value = list[0]; kokurMuatSiswa(); }
+      })
+      .withFailureHandler(function (err) {
+        closeLoading();
+        notifError("Gagal memuat tema: " + (err.message || err));
+      })
+      .getKokurikulerTemaList(kokurUser(), kelas);
+  }
+
+  function kokurMuatSiswa() {
+    var kelas = document.getElementById("kokurKelas").value;
+    var tema = document.getElementById("kokurTema").value;
+    KOKUR.kelas = kelas; KOKUR.tema = tema;
+    if (!kelas || !tema) { kokurReset("Pilih kelas dan tema terlebih dahulu."); return; }
+
+    notifLoading("Memuat data siswa...");
+    google.script.run
+      .withSuccessHandler(function (data) {
+        closeLoading();
+        KOKUR.levelList = data.levelList || [];
+        var per = data.periode;
+        document.getElementById("kokurPeriode").textContent = per
+          ? "Periode aktif: Semester " + per.semester + (per.tahunAjaran ? " " + per.tahunAjaran : "")
+          : "";
+        KOKUR.dimensi = data.dimensi || [];
+        KOKUR.siswa = data.siswa || [];
+        kokurRender();
+      })
+      .withFailureHandler(function (err) {
+        closeLoading();
+        notifError("Gagal memuat data: " + (err.message || err));
+      })
+      .getKokurikulerInput(kokurUser(), kelas, tema);
+  }
+
+  function kokurRender() {
+    var head = document.getElementById("kokurHead");
+    var body = document.getElementById("kokurBody");
+
+    if (!KOKUR.siswa.length) { kokurReset("Tidak ada siswa di kelas ini."); return; }
+
+    head.innerHTML = '<tr><th class="px-3 py-2 text-left">Nama</th>' +
+      KOKUR.dimensi.map(function (d) { return '<th class="px-3 py-2">' + kokurEsc(d.dimensi) + '</th>'; }).join("") +
+      '<th class="px-3 py-2">Deskripsi Capaian</th><th class="px-3 py-2">Aksi</th></tr>';
+
+    body.innerHTML = "";
+    KOKUR.siswa.forEach(function (s, idx) {
+      var tr = document.createElement("tr");
+      tr.dataset.idx = idx;
+
+      var sel = KOKUR.dimensi.map(function (d, di) {
+        var opts = '<option value="">-</option>' + KOKUR.levelList.map(function (l) {
+          return '<option value="' + kokurEsc(l) + '"' + (s.levels[d.dimensi] === l ? " selected" : "") + '>' + kokurEsc(l) + '</option>';
+        }).join("");
+        return '<td class="border px-2 py-1 td-half" data-label="' + kokurEsc(d.dimensi) + '">' +
+               '<select class="border rounded w-full" data-di="' + di + '" onchange="kokurLevelBerubah(this)">' + opts + '</select></td>';
+      }).join("");
+
+      // deskripsi tersimpan yang berbeda dari hasil otomatis = hasil suntingan manual
+      var otomatis = kokurSusun(s.nama, s.levels);
+      var manual = !!(s.deskripsi && s.deskripsi !== otomatis);
+
+      tr.innerHTML =
+        '<td class="border px-2 py-1 text-left td-nama">' + kokurEsc(s.nama) +
+          '<div class="text-xs text-gray-500 font-normal">NIS ' + kokurEsc(s.nis) + '</div></td>' +
+        sel +
+        '<td class="border px-2 py-1 td-wide" data-label="Deskripsi capaian">' +
+          '<textarea class="kokur-ta' + (manual ? " kokur-manual" : "") + '" data-manual="' + (manual ? "1" : "") + '" oninput="kokurDiedit(this)">' +
+          kokurEsc(s.deskripsi || otomatis) + '</textarea></td>' +
+        '<td class="td-aksi"><button type="button" onclick="kokurSimpanSatu(' + idx + ', this)" ' +
+          'class="bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700">💾<span class="btn-lbl">Simpan</span></button></td>';
+      body.appendChild(tr);
+    });
+  }
+
+  function kokurBaca(tr) {
+    var s = KOKUR.siswa[tr.dataset.idx];
+    var levels = {};
+    tr.querySelectorAll("select[data-di]").forEach(function (el) {
+      if (el.value) levels[KOKUR.dimensi[el.dataset.di].dimensi] = el.value;
+    });
+    return { s: s, levels: levels, ta: tr.querySelector("textarea") };
+  }
+
+  function kokurDiedit(ta) {
+    ta.dataset.manual = "1";
+    ta.classList.add("kokur-manual");
+  }
+
+  function kokurLevelBerubah(selEl) {
+    var tr = selEl.closest("tr");
+    var b = kokurBaca(tr);
+    var baru = kokurSusun(b.s.nama, b.levels);
+
+    function terapkan() {
+      b.ta.value = baru;
+      b.ta.dataset.manual = "";
+      b.ta.classList.remove("kokur-manual");
+    }
+    if (b.ta.dataset.manual === "1" && b.ta.value.trim()) {
+      notifConfirm("Deskripsi sudah Anda sunting. Susun ulang otomatis dari level terbaru?")
+        .then(function (r) { if (r.isConfirmed) terapkan(); });
+    } else {
+      terapkan();
+    }
+  }
+
+  function kokurSimpan(rows, btn, pesanSukses) {
+    var kelas = KOKUR.kelas, tema = KOKUR.tema;
+    if (!kelas || !tema) { notifWarning("Pilih kelas dan tema dulu."); return; }
+
+    notifLoading("Menyimpan kokurikuler...");
+    if (btn) btn.disabled = true;
+    google.script.run
+      .withSuccessHandler(function (res) {
+        closeLoading();
+        if (btn) btn.disabled = false;
+        res = res || {};
+        // samakan kolom deskripsi dengan yang tersimpan (mis. hasil susun otomatis dari server)
+        document.querySelectorAll("#kokurBody tr[data-idx]").forEach(function (tr) {
+          var s = KOKUR.siswa[tr.dataset.idx];
+          var b = kokurBaca(tr);
+          if (res.deskripsi && res.deskripsi[s.nis] != null) {
+            s.deskripsi = res.deskripsi[s.nis];
+            b.ta.value = s.deskripsi;
+          }
+          s.levels = b.levels;
+        });
+        if (res.ditolak && res.ditolak.length) {
+          notifWarning("Sebagian tidak tersimpan: " + res.ditolak.join("; "));
+        } else {
+          notifSukses(pesanSukses(res));
+        }
+      })
+      .withFailureHandler(function (err) {
+        closeLoading();
+        if (btn) btn.disabled = false;
+        notifError("Gagal menyimpan: " + (err.message || err));
+      })
+      .saveKokurikulerBatch(kokurUser(), kelas, tema, rows);
+  }
+
+  function kokurSimpanSatu(idx, btn) {
+    var tr = btn.closest("tr");
+    var b = kokurBaca(tr);
+    kokurSimpan([{ nis: b.s.nis, levels: b.levels, deskripsi: b.ta.value.trim() }], btn,
+      function () { return "Data " + b.s.nama + " tersimpan"; });
+  }
+
+  function kokurSimpanSemua() {
+    var rows = [];
+    document.querySelectorAll("#kokurBody tr[data-idx]").forEach(function (tr) {
+      var b = kokurBaca(tr);
+      rows.push({ nis: b.s.nis, levels: b.levels, deskripsi: b.ta.value.trim() });
+    });
+    if (!rows.length) { notifWarning("Tidak ada data siswa."); return; }
+    kokurSimpan(rows, document.getElementById("kokurBtnSemua"), function (res) {
+      return (res.disimpan || 0) + " siswa tersimpan" + (res.dihapus ? ", " + res.dihapus + " dihapus" : "");
+    });
+  }
+  </script>
+
+
+  <!-- ================= BANK KOKURIKULER (admin / superadmin) ================= -->
+  <script>
+  var BANK = { rows: [], asli: [], levelList: [], dimensiResmi: [], dipakai: {}, dirty: false };
+
+  function bankEsc(t) {
+    return String(t == null ? "" : t)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function bankUser() { return localStorage.getItem("userId") || ""; }
+  function bankKunci(t, d) { return String(t || "").trim().toLowerCase() + "|" + String(d || "").trim().toLowerCase(); }
+
+  // Tema/dimensi yang hilang atau berganti nama padahal sudah dipakai menilai siswa
+  function bankPeringatan(rowsNow, asliList, dipakai) {
+    var sekarang = {};
+    rowsNow.forEach(function (r) { sekarang[bankKunci(r.tema, r.dimensi)] = true; });
+    var hilang = {};
+    asliList.forEach(function (a) {
+      if (!sekarang[bankKunci(a.tema, a.dimensi)]) {
+        var n = dipakai[a.tema] || 0;
+        if (n > 0) hilang[a.tema] = n;
+      }
+    });
+    return Object.keys(hilang).map(function (t) { return t + " (" + hilang[t] + " siswa)"; });
+  }
+
+  function bankBuka() {
+    if (BANK.dirty && BANK.rows.length) { bankRender(); return; }   // jangan buang perubahan yang belum disimpan
+    bankMuat();
+  }
+
+  function bankMuat() {
+    notifLoading("Memuat bank kokurikuler...");
+    google.script.run
+      .withSuccessHandler(function (d) {
+        closeLoading();
+        d = d || {};
+        BANK.levelList = d.levelList || [];
+        BANK.dimensiResmi = d.dimensiResmi || [];
+        BANK.dipakai = d.dipakai || {};
+        BANK.rows = (d.rows || []).map(function (r) {
+          return { kelas: r.kelas, tema: r.tema, dimensi: r.dimensi, levels: r.levels || {} };
+        });
+        BANK.asli = BANK.rows.map(function (r) { return { tema: r.tema, dimensi: r.dimensi }; });
+        BANK.dirty = false;
+        document.getElementById("bankDimensiList").innerHTML =
+          BANK.dimensiResmi.map(function (x) { return '<option value="' + bankEsc(x) + '">'; }).join("");
+        bankRender();
+      })
+      .withFailureHandler(function (err) {
+        closeLoading();
+        notifError("Gagal memuat bank kokurikuler: " + (err.message || err));
+      })
+      .getBankKokurikuler(bankUser());
+  }
+
+  function bankRender() {
+    var body = document.getElementById("bankBody");
+    var sel = document.getElementById("bankFilterTema");
+
+    var temaUnik = [];
+    BANK.rows.forEach(function (r) {
+      var t = String(r.tema || "").trim();
+      if (t && temaUnik.indexOf(t) < 0) temaUnik.push(t);
+    });
+    var cur = sel.value;
+    sel.innerHTML = '<option value="">Semua tema (' + BANK.rows.length + ' baris)</option>' +
+      temaUnik.map(function (t) { return '<option value="' + bankEsc(t) + '">' + bankEsc(t) + '</option>'; }).join("");
+    if (cur && temaUnik.indexOf(cur) >= 0) sel.value = cur;
+    var filter = sel.value;
+
+    document.getElementById("bankTemaList").innerHTML =
+      temaUnik.map(function (t) { return '<option value="' + bankEsc(t) + '">'; }).join("");
+
+    body.innerHTML = "";
+    var tampil = 0;
+    BANK.rows.forEach(function (r, i) {
+      if (filter && String(r.tema || "").trim() !== filter) return;
+      tampil++;
+
+      var pakai = BANK.dipakai[String(r.tema || "").trim()] || 0;
+      var tr = document.createElement("tr");
+      tr.dataset.i = i;
+      tr.innerHTML =
+        '<td class="border px-2 py-1 td-meta text-center" data-label="Baris">' + (i + 1) + '</td>' +
+        '<td class="border px-2 py-1 td-half" data-label="Kelas"><input type="text" data-f="kelas" value="' + bankEsc(r.kelas) + '" placeholder="semua" oninput="bankEdit(this)"></td>' +
+        '<td class="border px-2 py-1 td-wide" data-label="Tema / Kegiatan"><input type="text" data-f="tema" list="bankTemaList" value="' + bankEsc(r.tema) + '" oninput="bankEdit(this)">' +
+          (pakai ? '<div class="text-xs text-gray-500 mt-1">sudah dipakai ' + pakai + ' siswa</div>' : '') + '</td>' +
+        '<td class="border px-2 py-1 td-wide" data-label="Dimensi"><input type="text" data-f="dimensi" list="bankDimensiList" value="' + bankEsc(r.dimensi) + '" oninput="bankEdit(this)"></td>' +
+        BANK.levelList.map(function (l, li) {
+          return '<td class="border px-2 py-1 td-wide" data-label="' + bankEsc(l) + '"><textarea data-lv="' + li + '" oninput="bankEdit(this)">' +
+                 bankEsc(r.levels[l] || "") + '</textarea></td>';
+        }).join("") +
+        '<td class="td-aksi"><button type="button" onclick="bankHapus(this)" class="bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700">🗑<span class="btn-lbl">Hapus</span></button></td>';
+      body.appendChild(tr);
+    });
+
+    if (!tampil) {
+      body.innerHTML = '<tr><td colspan="9" class="px-3 py-6 text-center text-gray-500">Belum ada baris. Klik "Tambah baris" atau "Tambah bank bawaan".</td></tr>';
+    }
+    document.getElementById("bankStatus").textContent =
+      BANK.dirty ? "Ada perubahan yang belum disimpan." : "Semua perubahan sudah tersimpan.";
+  }
+
+  function bankEdit(el) {
+    var tr = el.closest("tr");
+    var r = BANK.rows[tr.dataset.i];
+    if (!r) return;
+    if (el.dataset.f) r[el.dataset.f] = el.value;
+    else r.levels[BANK.levelList[el.dataset.lv]] = el.value;
+    BANK.dirty = true;
+    document.getElementById("bankStatus").textContent = "Ada perubahan yang belum disimpan.";
+  }
+
+  function bankTambah() {
+    var filter = document.getElementById("bankFilterTema").value;
+    BANK.rows.push({ kelas: "semua", tema: filter, dimensi: "", levels: {} });
+    BANK.dirty = true;
+    bankRender();
+    var trs = document.querySelectorAll("#bankBody tr[data-i]");
+    var last = trs[trs.length - 1];
+    if (last) {
+      last.scrollIntoView({ behavior: "smooth", block: "center" });
+      var f = last.querySelector(filter ? 'input[data-f="dimensi"]' : 'input[data-f="tema"]');
+      if (f) f.focus();
+    }
+  }
+
+  function bankHapus(btn) {
+    var i = Number(btn.closest("tr").dataset.i);
+    var r = BANK.rows[i];
+    if (!r) return;
+    var pakai = BANK.dipakai[String(r.tema || "").trim()] || 0;
+    var msg = 'Hapus baris "' + (r.tema || "(tanpa tema)") + " / " + (r.dimensi || "(tanpa dimensi)") + '"?' +
+      (pakai ? " Tema ini sudah dipakai " + pakai + " siswa." : "");
+    notifConfirm(msg).then(function (res) {
+      if (!res.isConfirmed) return;
+      BANK.rows.splice(i, 1);
+      BANK.dirty = true;
+      bankRender();
+    });
+  }
+
+  function bankSimpan() {
+    var payload = BANK.rows.map(function (r) {
+      return { kelas: r.kelas, tema: r.tema, dimensi: r.dimensi, levels: r.levels };
+    });
+    var warn = bankPeringatan(BANK.rows, BANK.asli, BANK.dipakai);
+
+    function kirim() {
+      var btn = document.getElementById("bankBtnSimpan");
+      notifLoading("Menyimpan bank kokurikuler...");
+      btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          res = res || {};
+          BANK.dirty = false;
+          closeLoading();
+          if (res.kalimatKosong) {
+            notifWarning(res.tersimpan + " baris tersimpan. Masih ada " + res.kalimatKosong +
+              " kalimat level yang kosong (level itu dilewati saat deskripsi disusun).");
+          } else {
+            notifSukses(res.tersimpan + " baris tersimpan");
+          }
+          bankMuat();
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          closeLoading();
+          notifError("Gagal menyimpan: " + (err.message || err));
+        })
+        .saveBankKokurikuler(bankUser(), payload);
+    }
+
+    if (warn.length) {
+      notifConfirm("Tema/dimensi ini diubah atau dihapus padahal sudah dipakai: " + warn.join(", ") +
+        ". Data siswa lama tidak ikut berubah dan bisa tidak terbaca. Lanjutkan?")
+        .then(function (r) { if (r.isConfirmed) kirim(); });
+    } else {
+      kirim();
+    }
+  }
+
+  function bankIsiBawaan() {
+    if (BANK.dirty) { notifWarning("Simpan dulu perubahan Anda sebelum menambah bank bawaan."); return; }
+    notifConfirm("Tambahkan tema dan dimensi bawaan yang belum ada? Baris yang sudah ada tidak diubah.")
+      .then(function (r) {
+        if (!r.isConfirmed) return;
+        notifLoading("Menambahkan bank bawaan...");
+        google.script.run
+          .withSuccessHandler(function (n) {
+            closeLoading();
+            notifSukses((n || 0) + " baris bawaan ditambahkan");
+            bankMuat();
+          })
+          .withFailureHandler(function (err) {
+            closeLoading();
+            notifError("Gagal: " + (err.message || err));
+          })
+          .isiBankKokurikulerAdmin(bankUser());
+      });
+  }
+  </script>
+
+
+  <!-- ================= BANK KOKURIKULER: EXCEL ================= -->
+  <script>
+  // Judul kolom dibaca fleksibel (huruf besar/kecil, spasi, dan urutan kolom bebas)
+  var BANK_ALIAS = {
+    kelas: ["kelas"],
+    tema: ["tema", "temakegiatan", "kegiatan"],
+    dimensi: ["dimensi", "dimensiprofillulusan"],
+    lv0: ["perlubimbingan", "pb"],
+    lv1: ["cukup", "c"],
+    lv2: ["baik", "b"],
+    lv3: ["sangatbaik", "sb"]
+  };
+
+  function bankNorm(h) { return String(h == null ? "" : h).toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function bankKunci3(k, t, d) {
+    return [String(k || "semua").trim() || "semua", t, d].map(function (x) { return String(x || "").trim().toLowerCase(); }).join("|");
+  }
+
+  // rows = hasil XLSX.utils.sheet_to_json. Mengembalikan baris valid + laporan baris yang diabaikan.
+  function bankParse(rows, levelList) {
+    var hasil = { items: [], diabaikan: [], dobelFile: 0, kolomHilang: [], error: "" };
+    if (!rows || !rows.length) { hasil.error = "File kosong atau tidak ada baris data."; return hasil; }
+
+    var headers = Object.keys(rows[0]);
+    var peta = {};
+    Object.keys(BANK_ALIAS).forEach(function (f) {
+      for (var i = 0; i < headers.length; i++) {
+        if (BANK_ALIAS[f].indexOf(bankNorm(headers[i])) >= 0) { peta[f] = headers[i]; return; }
+      }
+    });
+
+    if (!peta.tema || !peta.dimensi) {
+      hasil.error = "Kolom Tema dan Dimensi tidak ditemukan. Judul kolom di file: " + headers.join(", ") + ".";
+      return hasil;
+    }
+    levelList.forEach(function (l, li) { if (!peta["lv" + li]) hasil.kolomHilang.push(l); });
+    if (hasil.kolomHilang.length === levelList.length) {
+      hasil.error = "Tidak ada kolom level (" + levelList.join(", ") + ") di file.";
+      return hasil;
+    }
+
+    var ambil = function (r, f) { return peta[f] ? String(r[peta[f]] == null ? "" : r[peta[f]]).trim() : ""; };
+    var indeks = {};
+
+    rows.forEach(function (r, i) {
+      var noExcel = i + 2; // baris 1 = judul kolom
+      var kelas = ambil(r, "kelas") || "semua";
+      var tema = ambil(r, "tema");
+      var dimensi = ambil(r, "dimensi");
+      var levels = {};
+      var adaIsi = !!(ambil(r, "kelas") || tema || dimensi);
+      levelList.forEach(function (l, li) {
+        levels[l] = ambil(r, "lv" + li);
+        if (levels[l]) adaIsi = true;
+      });
+      if (!adaIsi) return; // baris kosong dilewati diam-diam
+
+      if (!tema || !dimensi) { hasil.diabaikan.push("Baris " + noExcel + ": " + (!tema ? "Tema" : "Dimensi") + " kosong"); return; }
+      if (/[=;]/.test(tema + dimensi)) { hasil.diabaikan.push("Baris " + noExcel + ': Tema/Dimensi memuat tanda "=" atau ";"'); return; }
+
+      var item = { kelas: kelas, tema: tema, dimensi: dimensi, levels: levels, baris: noExcel };
+      var k = bankKunci3(kelas, tema, dimensi);
+      if (k in indeks) { hasil.items[indeks[k]] = item; hasil.dobelFile++; }   // yang terakhir dipakai
+      else { indeks[k] = hasil.items.length; hasil.items.push(item); }
+    });
+    return hasil;
+  }
+
+  // Mode Gabung: ubah `rows` langsung. Sel kosong di file TIDAK menghapus kalimat lama.
+  // Ejaan Tema/Dimensi yang sudah ada dipertahankan (tidak diganti ejaan dari file).
+  function bankGabung(rows, items) {
+    var idx = {};
+    rows.forEach(function (r, i) { idx[bankKunci3(r.kelas, r.tema, r.dimensi)] = i; });
+    var upd = 0, add = 0, sama = 0;
+    items.forEach(function (it) {
+      var k = bankKunci3(it.kelas, it.tema, it.dimensi);
+      if (k in idx) {
+        var r = rows[idx[k]], ubah = false;
+        Object.keys(it.levels).forEach(function (l) {
+          var v = it.levels[l];
+          if (v !== "" && v !== String(r.levels[l] || "").trim()) { r.levels[l] = v; ubah = true; }
+        });
+        if (ubah) upd++; else sama++;
+      } else {
+        rows.push({ kelas: it.kelas, tema: it.tema, dimensi: it.dimensi, levels: Object.assign({}, it.levels) });
+        idx[k] = rows.length - 1; add++;
+      }
+    });
+    return { diperbarui: upd, ditambah: add, sama: sama };
+  }
+
+  function bankRingkasan(judul, baris, peringatan) {
+    Swal.fire({
+      icon: peringatan ? "warning" : "success",
+      title: judul,
+      html: '<div style="text-align:left;font-size:14px;line-height:1.5">' +
+        baris.map(function (x) { return bankEsc(x); }).join("<br>") + "</div>"
+    });
+  }
+
+  // ---------- Unggah ----------
+  function bankUnggah() {
+    var input = document.getElementById("bankFileExcel");
+    var file = input && input.files && input.files[0];
+    if (!file) { notifWarning("Pilih file Excel terlebih dahulu"); return; }
+    if (typeof XLSX === "undefined") { notifError("Pustaka Excel belum termuat. Muat ulang halaman lalu coba lagi."); return; }
+    if (!BANK.levelList.length) { notifWarning("Data bank belum dimuat. Buka ulang tab ini."); return; }
+
+    var mode = document.getElementById("bankModeUnggah").value;
+    var reader = new FileReader();
+
+    reader.onerror = function () { notifError("File tidak dapat dibaca."); };
+    reader.onload = function (e) {
+      var rows;
+      try {
+        var wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        var nama = wb.SheetNames.filter(function (n) { return String(n).trim().toLowerCase() === "bank"; })[0] || wb.SheetNames[0];
+        rows = XLSX.utils.sheet_to_json(wb.Sheets[nama], { defval: "", raw: false });
+      } catch (err) {
+        notifError("File tidak dapat dibaca: " + err.message);
+        return;
+      }
+
+      var p = bankParse(rows, BANK.levelList);
+      if (p.error) { notifError(p.error); return; }
+      if (!p.items.length) {
+        notifWarning("Tidak ada baris valid di file." + (p.diabaikan.length ? " " + p.diabaikan.slice(0, 3).join("; ") : ""));
+        return;
+      }
+
+      function laporan(barisUtama) {
+        var b = barisUtama.slice();
+        if (p.dobelFile) b.push(p.dobelFile + " baris dobel di file (yang terakhir dipakai).");
+        if (p.kolomHilang.length) b.push("Kolom tidak ditemukan di file: " + p.kolomHilang.join(", ") + ".");
+        if (p.diabaikan.length) {
+          b.push(p.diabaikan.length + " baris diabaikan:");
+          p.diabaikan.slice(0, 6).forEach(function (x) { b.push("• " + x); });
+          if (p.diabaikan.length > 6) b.push("• dan " + (p.diabaikan.length - 6) + " lainnya");
+        }
+        b.push("Belum tersimpan. Periksa tabel, lalu tekan Simpan Semua.");
+        return b;
+      }
+      var perhatian = !!(p.diabaikan.length || p.kolomHilang.length || p.dobelFile);
+
+      if (mode === "gabung") {
+        var r = bankGabung(BANK.rows, p.items);
+        BANK.dirty = true;
+        input.value = "";
+        bankRender();
+        bankRingkasan("Gabung selesai (pratinjau)", laporan([
+          p.items.length + " baris valid dibaca dari file.",
+          r.ditambah + " baris ditambahkan, " + r.diperbarui + " diperbarui, " + r.sama + " tanpa perubahan."
+        ]), perhatian);
+        return;
+      }
+
+      // Mode Ganti semua: dua konfirmasi
+      var baru = p.items.map(function (it) { return { kelas: it.kelas, tema: it.tema, dimensi: it.dimensi, levels: it.levels }; });
+      var hilang = bankPeringatan(baru, BANK.asli, BANK.dipakai);
+
+      Swal.fire({
+        icon: "warning",
+        title: "Ganti semua isi bank?",
+        text: "Seluruh isi tabel akan diganti dengan " + baru.length + " baris dari file. Baris yang tidak ada di file akan hilang saat Anda menekan Simpan Semua.",
+        showCancelButton: true, confirmButtonText: "Lanjut", cancelButtonText: "Batal"
+      }).then(function (r1) {
+        if (!r1.isConfirmed) return;
+        Swal.fire({
+          icon: "warning",
+          title: "Yakin mengganti semuanya?",
+          text: hilang.length
+            ? "Tema/dimensi ini sudah dipakai menilai siswa tetapi tidak ada di file: " + hilang.join(", ") + ". Dimensinya bisa tidak terbaca di data siswa lama."
+            : "Isi tabel saat ini akan ditimpa. Pilih Muat ulang bila ingin membatalkan sebelum menyimpan.",
+          showCancelButton: true, confirmButtonColor: "#dc2626",
+          confirmButtonText: "Ya, ganti semua", cancelButtonText: "Batal"
+        }).then(function (r2) {
+          if (!r2.isConfirmed) return;
+          BANK.rows = baru;
+          BANK.dirty = true;
+          input.value = "";
+          bankRender();
+          bankRingkasan("Isi bank diganti (pratinjau)", laporan([baru.length + " baris dari file menggantikan isi tabel."]), perhatian || hilang.length > 0);
+        });
+      });
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function bankMuatUlang() {
+    if (!BANK.dirty) { bankMuat(); return; }
+    notifConfirm("Buang perubahan yang belum disimpan dan muat ulang dari spreadsheet?")
+      .then(function (r) { if (r.isConfirmed) { BANK.dirty = false; bankMuat(); } });
+  }
+
+  // ---------- Unduh ----------
+  function bankUnduh() {
+    if (!BANK.levelList.length) { notifWarning("Data bank belum dimuat."); return; }
+
+    if (!BANK.dirty) { bankTulisXlsx(BANK.rows); return; }
+
+    Swal.fire({
+      icon: "question",
+      title: "Ada perubahan belum disimpan",
+      text: "Unduh versi yang mana?",
+      showDenyButton: true, showCancelButton: true,
+      confirmButtonText: "Yang sedang diedit",
+      denyButtonText: "Yang tersimpan",
+      cancelButtonText: "Batal"
+    }).then(function (r) {
+      if (r.isConfirmed) { bankTulisXlsx(BANK.rows); return; }
+      if (!r.isDenied) return;
+      notifLoading("Menyiapkan file...");
+      google.script.run
+        .withSuccessHandler(function (d) { closeLoading(); bankTulisXlsx((d && d.rows) || []); })
+        .withFailureHandler(function (err) { closeLoading(); notifError("Gagal mengambil data: " + (err.message || err)); })
+        .getBankKokurikuler(bankUser());
+    });
+  }
+
+  function bankTulisXlsx(rows) {
+    if (typeof XLSX === "undefined") { notifError("Pustaka Excel belum termuat. Muat ulang halaman lalu coba lagi."); return; }
+
+    var aoa = [["Kelas", "Tema", "Dimensi"].concat(BANK.levelList)];
+    rows.forEach(function (r) {
+      var tema = String(r.tema || "").trim(), dim = String(r.dimensi || "").trim();
+      var lv = BANK.levelList.map(function (l) { return String((r.levels || {})[l] || ""); });
+      if (!tema && !dim && lv.every(function (x) { return !x.trim(); })) return;
+      aoa.push([String(r.kelas || "").trim() || "semua", tema, dim].concat(lv));
+    });
+    if (aoa.length === 1) { notifWarning("Tidak ada data untuk diunduh."); return; }
+
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = [{ wch: 10 }, { wch: 32 }, { wch: 30 }, { wch: 60 }, { wch: 60 }, { wch: 60 }, { wch: 60 }];
+
+    var petunjuk = [
+      ["PETUNJUK BANK DESKRIPSI KOKURIKULER"],
+      [""],
+      ["1. Satu baris = satu Dimensi di dalam satu Tema."],
+      ["2. Kelas: tulis semua, atau daftar seperti 4;5;6. Dikosongkan dianggap semua."],
+      ["3. Kolom Perlu Bimbingan sampai Sangat Baik berisi kalimat deskripsi. Tulis {nama} bila ingin nama siswa muncul."],
+      ["4. Jangan mengubah judul kolom di sheet Bank. Urutan kolom boleh berbeda."],
+      ["5. Jangan mengganti nama Tema/Dimensi yang sudah dipakai menilai siswa. Untuk tema baru, tambahkan baris baru."],
+      ["6. Mode Gabung: baris dengan Kelas+Tema+Dimensi yang sama diperbarui, baris baru ditambahkan, sel kosong tidak menghapus kalimat lama."],
+      ["7. Mode Ganti semua: isi bank diganti persis seperti file ini."],
+      ["8. Setelah diunggah, periksa tabel di aplikasi lalu tekan Simpan Semua."],
+      [""],
+      ["Dimensi Profil Lulusan (saran penulisan):"]
+    ].concat((BANK.dimensiResmi || []).map(function (d) { return ["- " + d]; }));
+    var wsP = XLSX.utils.aoa_to_sheet(petunjuk);
+    wsP["!cols"] = [{ wch: 120 }];
+
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Bank");
+    XLSX.utils.book_append_sheet(wb, wsP, "Petunjuk");
+    XLSX.writeFile(wb, "Bank_Kokurikuler_" + new Date().toISOString().slice(0, 10) + ".xlsx");
+  }
   </script>
 
   <script>
@@ -4144,6 +5080,8 @@ function showTab(tab) {
   const tabs = [
     'nilai',
     'absensi',
+    'kokurikuler',
+    'bankkokurikuler',
     'identitas',
     'users',
     'appinfo',
@@ -4161,6 +5099,8 @@ function showTab(tab) {
   const tabButtons = {
     nilai: "tabNilai",
     absensi: "tabAbsensi",
+    kokurikuler: "tabKokurikuler",
+    bankkokurikuler: "tabBankKokurikuler",
     identitas: "tabIdentitas",
     users: "tabUsers",
     appinfo: "tabAppInfo",
@@ -4259,6 +5199,14 @@ function showTab(tab) {
 
     case 'absensi':
       loadAbsensi();
+      break;
+
+    case 'kokurikuler':
+      kokurBukaTab();
+      break;
+
+    case 'bankkokurikuler':
+      bankBuka();
       break;
 
     case 'appinfo':
@@ -4480,16 +5428,16 @@ function renderUsersTable() {
 
     tr.innerHTML = `
 
-      <td>${u.idUser}</td>
+      <td class="td-meta" data-label="ID">${u.idUser}</td>
 
-      <td>
+      <td class="td-wide" data-label="Nama">
         <input
           value="${u.nama}"
           id="nama-${u.idUser}"
           class="border p-1 rounded w-full">
       </td>
 
-      <td>
+      <td class="td-half" data-label="Role">
         <select
           id="role-${u.idUser}"
           class="border p-1 rounded">
@@ -4513,28 +5461,28 @@ function renderUsersTable() {
         </select>
       </td>
 
-      <td>
+      <td class="td-wide" data-label="Mapel">
         <input
           value="${u.mapel}"
           id="mapel-${u.idUser}"
           class="border p-1 rounded w-full">
       </td>
 
-      <td>
+      <td class="td-half" data-label="Kelas">
         <input
           value="${u.kelas}"
           id="kelas-${u.idUser}"
           class="border p-1 rounded w-full">
       </td>
 
-      <td>
+      <td class="td-half" data-label="NIP">
         <input
           value="${u.nip}"
           id="nip-${u.idUser}"
           class="border p-1 rounded w-full">
       </td>
 
-      <td>
+      <td class="td-half" data-label="Status">
         <select
           id="status-${u.idUser}"
           class="border p-1 rounded">
@@ -4550,30 +5498,32 @@ function renderUsersTable() {
         </select>
       </td>
 
-      <td class="space-x-1">
+      <td class="space-x-1 td-aksi">
 
         <button
           onclick="bukaEditUser('${u.idUser}')"
           title="Edit lengkap"
           class="bg-yellow-500 text-white px-2 py-1 rounded hover:bg-yellow-600">
 
-          ✏️
+          ✏️<span class="btn-lbl">Edit</span>
 
         </button>
 
         <button
           onclick="simpanUser('${u.idUser}')"
+          title="Simpan"
           class="bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700">
 
-          💾
+          💾<span class="btn-lbl">Simpan</span>
 
         </button>
 
         <button
           onclick="hapusUser('${u.idUser}')"
+          title="Hapus"
           class="bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600">
 
-          🗑️
+          🗑️<span class="btn-lbl">Hapus</span>
 
         </button>
 
@@ -4957,12 +5907,9 @@ function loadTP() {
     return;
   }
 
-  // Ambil data user login
-  const user = {
-    role: localStorage.getItem("roleUser") || "",
-    mapel: localStorage.getItem("mapelUser") || "",
-    kelas: localStorage.getItem("kelasUser") || ""
-  };
+  // Server menentukan hak akses dari ID ini (bukan dari data yang dikirim browser)
+  const idUser = localStorage.getItem("userId") || "";
+  const adalahGuru = (localStorage.getItem("roleUser") || "").toLowerCase() === "guru";
 
   notifLoading("Memuat data TP...");
 
@@ -4978,7 +5925,7 @@ function loadTP() {
         tbody.innerHTML = `
           <tr>
             <td colspan="20" class="text-center py-4 text-gray-500">
-              Tidak ada data TP
+              Tidak ada data TP${adalahGuru ? ".<br><span class=\"text-xs\">Hanya TP mapel yang Anda pesan yang tampil. Pastikan mapel sudah dipilih di tab Pesan Mapel.</span>" : ""}
             </td>
           </tr>
         `;
@@ -4991,38 +5938,38 @@ function loadTP() {
         const tr = document.createElement("tr");
 
         tr.innerHTML = `
-          <td class="border px-1">
+          <td class="border px-1 td-wide" data-label="Mapel">
             <input value="${row.mapel || ''}" class="w-full border px-1" />
           </td>
 
-          <td class="border px-1">
+          <td class="border px-1 td-half" data-label="Kelas">
             <input value="${row.kelas || ''}" class="w-full border px-1" />
           </td>
 
-          <td class="border px-1">
+          <td class="border px-1 td-half" data-label="Semester">
             <input value="${row.semester || ''}" class="w-full border px-1" />
           </td>
 
-          ${row.tp.map(tp => `
-            <td class="border px-1">
+          ${row.tp.map((tp, i) => `
+            <td class="border px-1 td-wide tp-fld${tp ? '' : ' tp-kosong'}" data-label="TP${i + 1}">
               <input value="${tp || ''}" class="w-full border px-1" />
             </td>
           `).join("")}
 
-          <td class="border px-1 text-center space-x-1">
-            <button onclick="aksiEditTP(this)"
+          <td class="border px-1 text-center space-x-1 td-aksi">
+            <button onclick="aksiEditTP(this)" title="Edit"
               class="bg-yellow-500 text-white px-2 py-1 rounded">
-              ✏️
+              ✏️<span class="btn-lbl">Edit</span>
             </button>
 
-            <button onclick="simpanTP(this)"
+            <button onclick="simpanTP(this)" title="Simpan"
               class="bg-blue-600 text-white px-2 py-1 rounded">
-              💾
+              💾<span class="btn-lbl">Simpan</span>
             </button>
 
-            <button onclick="hapusBarisTP(this)"
+            <button onclick="hapusBarisTP(this)" title="Hapus"
               class="bg-red-600 text-white px-2 py-1 rounded">
-              🗑️
+              🗑️<span class="btn-lbl">Hapus</span>
             </button>
           </td>
         `;
@@ -5042,7 +5989,7 @@ function loadTP() {
       );
 
     })
-    .getTPFiltered(user); // <-- GANTI INI
+    .getTPFiltered(idUser);
 
 }
 
@@ -5104,7 +6051,7 @@ function simpanTP(btn) {
           closeLoading();
           notifError("Gagal simpan: " + (err.message || err));
         })
-        .saveTP(data);
+        .saveTP(localStorage.getItem("userId") || "", data);
     });
 }
 
@@ -5147,7 +6094,7 @@ function hapusBarisTP(btn) {
           closeLoading();
           notifError("Gagal hapus: " + (err.message || err));
         })
-        .deleteTP(data);
+        .deleteTP(localStorage.getItem("userId") || "", data);
     });
 }
 
@@ -5185,6 +6132,12 @@ function saveModalTP() {
 
   textareas.forEach((ta, i) => {
     inputs[i].value = ta.value;
+  });
+
+  // di HP: TP yang kosong disembunyikan, perbarui setelah diedit
+  currentRowTP.querySelectorAll("td.tp-fld").forEach(td => {
+    const inp = td.querySelector("input");
+    td.classList.toggle("tp-kosong", !(inp && inp.value.trim()));
   });
 
   // 1. Tutup modal/pop-up pengeditan
@@ -6257,6 +7210,8 @@ function setupSiswaMode() {
   const hideMenus = [
     'tabNilai',
     'tabAbsensi',
+    'tabKokurikuler',
+    'tabBankKokurikuler',
     'tabUsers',
     'tabTp',
     'tabDatasiswa',
@@ -6773,47 +7728,29 @@ function renderSiswaTable() {
 
       <tr class="border-b hover:bg-gray-50">
 
-        <td class="px-3 py-2">
-          ${s["NIS"] || ""}
-        </td>
+        <td class="px-3 py-2 td-meta" data-label="NIS">${s["NIS"] || ""}</td>
 
-        <td class="px-3 py-2">
-          ${s["Nama"] || s["NAMA"] || ""}
-        </td>
+        <td class="px-3 py-2 td-nama" data-label="Nama">${s["Nama"] || s["NAMA"] || ""}</td>
 
-        <td class="px-3 py-2">
-          ${s["Kelas"] || ""}
-        </td>
+        <td class="px-3 py-2 td-meta" data-label="Kelas">${s["Kelas"] || ""}</td>
 
-        <td class="px-3 py-2">
-          ${s["Jenis Kelamin"] || s["JK"] || ""}
-        </td>
+        <td class="px-3 py-2 td-meta" data-label="JK">${s["Jenis Kelamin"] || s["JK"] || ""}</td>
 
-        <td class="px-3 py-2">
-          ${s["Alamat Peserta Didik"] || s["Alamat"] || ""}
-        </td>
+        <td class="px-3 py-2 td-wide td-teks" data-label="Alamat">${s["Alamat Peserta Didik"] || s["Alamat"] || ""}</td>
 
-        <td class="px-3 py-2">
+        <td class="px-3 py-2 td-aksi space-x-2">
 
-          <div class="flex gap-2">
+          <button
+            onclick="editSiswa('${s["NIS"]}')"
+            class="bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600">
+            ✏️<span class="btn-lbl">Edit</span>
+          </button>
 
-            <button
-              onclick="editSiswa('${s["NIS"]}')"
-              class="bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600">
-
-              Edit
-
-            </button>
-
-            <button
-              onclick="hapusSiswa('${s["NIS"]}')"
-              class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">
-
-              Hapus
-
-            </button>
-
-          </div>
+          <button
+            onclick="hapusSiswa('${s["NIS"]}')"
+            class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">
+            🗑️<span class="btn-lbl">Hapus</span>
+          </button>
 
         </td>
 
@@ -7040,11 +7977,8 @@ function simpanPesanMapel() {
     notifWarning("Pilih minimal 1 mapel");
     return;
   }
-  // data user login
-  const user = {
-    idUser: localStorage.getItem("idUser") || "",
-    nama: localStorage.getItem("namaUser") || ""
-  };
+  // ID pengguna (nama diambil server dari sheet Users, bukan dari browser)
+  const idUser = localStorage.getItem("userId") || "";
   // loading
   notifLoading("Menyimpan pesanan mapel...");
   google.script.run
@@ -7068,7 +8002,7 @@ function simpanPesanMapel() {
       );
     })
     // kirim ke backend
-    .savePesanMapel(user, checked);
+    .savePesanMapel(idUser, checked);
 }
 
 // ===============================
@@ -7333,7 +8267,7 @@ window.addEventListener('load', function() {
 (function () {
   var body = document.body;
   var NAV_BTN = {
-    beranda: "tabBeranda", nilai: "tabNilai", absensi: "tabAbsensi", tp: "tabTp",
+    beranda: "tabBeranda", nilai: "tabNilai", absensi: "tabAbsensi", kokurikuler: "tabKokurikuler", bankkokurikuler: "tabBankKokurikuler", tp: "tabTp",
     pesanmapel: "tabPesanMapel", nilaisiswa: "tabNilaiSaya", datasiswa: "tabDatasiswa",
     mapel: "tabMapel", aturanmapel: "tabAturanMapel", identitas: "tabIdentitas",
     users: "tabUsers", appinfo: "tabAppInfo"
@@ -7450,100 +8384,16 @@ window.addEventListener('load', function() {
       }
     });
   }
-
-  /* ---------- Tabel Siswa / Pengguna / TP → kartu di HP ----------
-     Label kolom diambil dari <th>, jadi renderer & urutan kolom tidak diubah. */
-  var CARDS = {
-    tabelSiswa: {
-      NIS: { c: "td-meta" }, Nama: { c: "td-nama" }, Kelas: { c: "td-meta" },
-      JK: { c: "td-meta" }, Alamat: { c: "td-text" }, Aksi: { c: "td-aksi" }
-    },
-    tabelUsers: {
-      ID: { c: "td-nama" }, Nama: { c: "td-wide", o: 3 }, Role: { c: "td-half", o: 4 },
-      Status: { c: "td-half", o: 5 }, Mapel: { c: "td-half", o: 6 }, Kelas: { c: "td-half", o: 7 },
-      NIP: { c: "td-wide", o: 8 }, Aksi: { c: "td-aksi" }
-    },
-    tabelTP: {
-      Mapel: { c: "td-wide", o: 1 }, Kelas: { c: "td-half", o: 2 }, Semester: { c: "td-half", o: 3 },
-      Aksi: { c: "td-aksi" }, _default: { c: "td-wide", o: 4 }
-    }
-  };
-
-  function btnLabel(t) {
-    if (/✏/.test(t)) return "Edit";
-    if (/💾/.test(t)) return "Simpan";
-    if (/🗑/.test(t)) return "Hapus";
-    if (/🖨/.test(t)) return "Cetak";
-    return "";
-  }
-
-  function decorate(tbody, cfg) {
-    var table = tbody.closest("table");
-    if (!table || !table.tHead || !table.tHead.rows[0]) return;
-    var heads = Array.prototype.map.call(table.tHead.rows[0].cells, function (th) { return th.textContent.trim(); });
-    Array.prototype.forEach.call(tbody.rows, function (tr) {
-      if (tr.cells.length !== heads.length) return;     // baris kosong / colspan
-      Array.prototype.forEach.call(tr.cells, function (td, i) {
-        if (td.hasAttribute("data-label")) return;
-        var label = heads[i], c = cfg[label] || cfg._default;
-        td.setAttribute("data-label", label);
-        if (c) {
-          td.classList.add(c.c);
-          if (c.o) td.style.order = c.o;
-        }
-      });
-      Array.prototype.forEach.call(tr.querySelectorAll("td.td-aksi button"), function (b) {
-        if (b.querySelector(".btn-lbl")) return;
-        var l = btnLabel(b.textContent);
-        if (!l) return;
-        var sp = document.createElement("span");
-        sp.className = "btn-lbl";
-        sp.textContent = l;
-        b.appendChild(sp);
-      });
-
-      // TP: sembunyikan kolom kosong di HP, bisa dibuka lewat tombol
-      if (tbody.id === "tabelTP" && !tr.querySelector(".tp-toggle")) {
-        var n = 0;
-        Array.prototype.forEach.call(tr.cells, function (td) {
-          if (/^TP\d+$/.test(td.getAttribute("data-label") || "")) {
-            var inp = td.querySelector("input");
-            if (inp && !inp.value.trim()) { td.classList.add("tp-empty"); n++; }
-          }
-        });
-        var aksi = tr.querySelector("td.td-aksi");
-        if (n && aksi) {
-          var tg = document.createElement("button");
-          tg.type = "button";
-          tg.className = "tp-toggle";
-          tg.setAttribute("data-n", n);
-          tg.textContent = "Tampilkan " + n + " TP kosong";
-          aksi.appendChild(tg);
-        }
-      }
-    });
-  }
-
-  var tbTP = document.getElementById("tabelTP");
-  if (tbTP) {
-    tbTP.addEventListener("click", function (e) {
-      var t = e.target.closest(".tp-toggle");
-      if (!t) return;
-      var tr = t.closest("tr");
-      var open = tr.classList.toggle("tp-open");
-      t.textContent = open ? "Sembunyikan TP kosong" : "Tampilkan " + t.getAttribute("data-n") + " TP kosong";
-    });
-  }
-
-  Object.keys(CARDS).forEach(function (id) {
-    var tb = document.getElementById(id);
-    if (!tb) return;
-    var run = function () { decorate(tb, CARDS[id]); };
-    new MutationObserver(run).observe(tb, { childList: true });
-    run();
-  });
 })();
 
   </script>
+<script>
+  /* PWA: daftarkan service worker agar aplikasi dapat diinstal */
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("/sw.js").catch(function () {});
+    });
+  }
+</script>
 </body>
 </html>
