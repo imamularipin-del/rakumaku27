@@ -906,40 +906,39 @@
         </div>
       </div>
 
-      <div class="bg-white p-4 rounded-lg shadow space-y-4">
+      <div class="bg-white p-4 rounded-lg shadow">
+        <div class="flex flex-wrap items-end gap-x-3 gap-y-3">
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-
-          <div>
+          <div class="w-24 sm:w-28 shrink-0">
             <label class="text-sm text-gray-600">Kelas</label>
-            <select id="filterKelas" class="border px-3 py-2 rounded w-full" onchange="loadSiswa()">
-              <option value="">Pilih Kelas</option>
+            <select id="filterKelas" class="border px-2 py-2 rounded w-full" onchange="loadSiswa()">
+              <option value="">Pilih</option>
             </select>
           </div>
 
-          <div>
+          <div class="flex-1 min-w-[9rem] sm:flex-none sm:w-64">
             <label class="text-sm text-gray-600">Mata Pelajaran</label>
-            <select id="filterMapel" class="border px-3 py-2 rounded w-full" onchange="loadSiswa()">
+            <select id="filterMapel" class="border px-2 py-2 rounded w-full" onchange="loadSiswa()">
               <option value="">Pilih Mapel</option>
             </select>
           </div>
 
-          <div class="flex flex-wrap gap-2 justify-end">
+          <div class="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:ml-auto">
             <button id="btnLegerRangking" onclick="unduhLegerDanRangking()"
-              class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 font-semibold flex items-center gap-1 transition shadow-sm">
-              📊 Leger & Rangking
+              class="bg-indigo-600 text-white px-3 py-2 rounded hover:bg-indigo-700 font-semibold text-sm whitespace-nowrap transition shadow-sm">
+              📊 Leger &amp; Rangking
             </button>
 
             <button id="btnRaporKelas" onclick="cetakRaporKelas()" title="Cetak / simpan PDF rapor semua siswa di kelas ini"
-              class="hidden bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 font-semibold">
-              🖨️ Rapor Satu Kelas (PDF)
+              class="hidden bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700 font-semibold text-sm whitespace-nowrap">
+              🖨️ Rapor Kelas (PDF)
             </button>
 
-            <button onclick="editSemuaNilai()" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600">
+            <button onclick="editSemuaNilai()" class="bg-yellow-500 text-white px-3 py-2 rounded hover:bg-yellow-600 text-sm whitespace-nowrap">
               ✏️ Edit
             </button>
 
-            <button onclick="simpanSemuaNilai()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+            <button onclick="simpanSemuaNilai()" class="bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700 text-sm whitespace-nowrap">
               💾 Simpan
             </button>
           </div>
@@ -2062,7 +2061,7 @@ function renderTabelAbsensiPerHalaman() {
 
     tr.innerHTML = `
       <td class="border px-2 py-1 td-meta" data-label="NIS">${s.nis}</td>
-      <td class="border px-2 py-1 td-nama" data-label="Nama">${s.nama}</td>
+      <td class="border px-2 py-1 td-nama" data-label="Nama">${escHtml_(s.nama)}</td>
       <td class="border px-2 py-1 td-meta" data-label="Kelas">${s.kelas}</td>
 
       <td class="td-field" data-label="Sakit"><input type="number" inputmode="numeric" enterkeyhint="next" min="0" id="sakit-${s.nis}" value="${s.sakit || 0}" class="w-16 border rounded text-center"></td>
@@ -2072,12 +2071,12 @@ function renderTabelAbsensiPerHalaman() {
       <td class="td-field" data-label="Tinggi"><input type="number" inputmode="numeric" enterkeyhint="next" id="tb-${s.nis}" value="${s.tb || ''}" class="w-16 border rounded text-center"></td>
       <td class="td-field" data-label="Berat"><input type="number" inputmode="numeric" enterkeyhint="next" id="bb-${s.nis}" value="${s.bb || ''}" class="w-16 border rounded text-center"></td>
 
-      <td class="td-wide" data-label="Ekstrakurikuler"><input type="text" enterkeyhint="next" id="ekskul-${s.nis}" value="${s.ekskul || ''}" class="border rounded"></td>
-      <td class="td-field" data-label="Nilai ekskul"><input type="text" enterkeyhint="next" id="nilaiEkskul-${s.nis}" value="${s.nilaiEkskul || ''}" class="border rounded w-20"></td>
-      <td class="td-wide" data-label="Keterangan"><input type="text" enterkeyhint="done" id="ket-${s.nis}" value="${s.ketEkskul || ''}" class="border rounded"></td>
+      <td class="td-wide" data-label="Ekstrakurikuler"><input type="text" enterkeyhint="next" id="ekskul-${s.nis}" value="${escHtml_(s.ekskul || '')}" class="border rounded"></td>
+      <td class="td-field" data-label="Nilai ekskul"><input type="text" enterkeyhint="next" id="nilaiEkskul-${s.nis}" value="${escHtml_(s.nilaiEkskul || '')}" class="border rounded w-20"></td>
+      <td class="td-wide" data-label="Keterangan"><input type="text" enterkeyhint="done" id="ket-${s.nis}" value="${escHtml_(s.ketEkskul || '')}" class="border rounded"></td>
 
       <td class="td-aksi">
-        <button onclick="simpanAbsensi('${s.nis}','${s.nama}','${s.kelas}', this)"
+        <button onclick="simpanAbsensi('${escJsAttr_(s.nis)}','${escJsAttr_(s.nama)}','${escJsAttr_(s.kelas)}', this)"
           class="bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700">
           💾<span class="btn-lbl">Simpan</span>
         </button>
@@ -3398,6 +3397,18 @@ function unggahAbsensi() {
       }).getMapelList();
     }
 
+    // Escape teks agar aman ditulis ke HTML (nama siswa bisa memuat tanda petik, mis. Muthma'Innah)
+    function escHtml_(t) {
+      return String(t == null ? "" : t)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    // Escape teks untuk argumen string '...' di dalam atribut onclick="..."
+    function escJsAttr_(t) {
+      return String(t == null ? "" : t)
+        .replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\r?\n/g, " ")
+        .replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
     // Tombol 🖨️ Cetak di tab Nilai: yang mencetak rapor adalah GURU KELAS.
     // Guru PJOK / PAdBP tidak mencetak rapor. Guru dianggap guru PJOK/PAdBP bila SEMUA mapel yang
     // dipesannya (tab Pesan Mapel) hanya mapel di daftar ini; guru kelas memesan mapel kelas lainnya.
@@ -3537,7 +3548,7 @@ function renderPaginasiNilai(mapel, hideCetak) {
 
     tr.innerHTML = `
       <td class="border px-2 py-1 td-meta" data-label="NIS">${siswa.nis}</td>
-      <td class="border px-2 py-1 td-nama" data-label="Nama">${siswa.nama}</td>
+      <td class="border px-2 py-1 td-nama" data-label="Nama">${escHtml_(siswa.nama)}</td>
       <td class="border px-2 py-1 td-meta" data-label="Kelas">${siswa.kelas}</td>
       <td class="border px-2 py-1 td-meta" data-label="Mapel">${mapel}</td>
 
@@ -3552,7 +3563,7 @@ function renderPaginasiNilai(mapel, hideCetak) {
       `).join("")}
 
       <td class="border px-2 py-1 space-x-1 td-aksi">
-        <button onclick="simpanNilai('${siswa.nis}', '${siswa.nama}', '${siswa.kelas}', '${mapel}')" 
+        <button onclick="simpanNilai('${escJsAttr_(siswa.nis)}', '${escJsAttr_(siswa.nama)}', '${escJsAttr_(siswa.kelas)}', '${escJsAttr_(mapel)}')" 
           class="bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600">
           💾<span class="btn-lbl">Simpan</span>
         </button>
@@ -8230,14 +8241,40 @@ function unduhLegerDanRangking() {
         return;
       }
 
+      // Server versi lama hanya mengirim link (downloadUrl) tanpa isi file -> minta deploy ulang Code.gs
+      if (!response.data) {
+        Swal.fire("Server belum diperbarui",
+          "Code.gs versi terbaru belum di-deploy. Di Apps Script pilih Deploy > Manage deployments > edit > Version: New version > Deploy, lalu coba lagi.",
+          "warning");
+        return;
+      }
+
       // UNDUH SEBAGAI FILE EXCEL (.XLSX) ASLI (isi file dikirim server, tanpa login Google)
-      const link = document.createElement("a");
-      link.href = "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64," + response.data;
-      link.setAttribute("download", `LEGER_KELAS_${kelasDipilih.toUpperCase()}.xlsx`);
-      link.style.visibility = 'hidden';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      try {
+        const biner = atob(response.data);
+        const bytes = new Uint8Array(biner.length);
+        for (let i = 0; i < biner.length; i++) bytes[i] = biner.charCodeAt(i);
+
+        // berkas xlsx asli diawali "PK" (zip); selain itu berarti server mengirim halaman error
+        if (bytes.length < 100 || bytes[0] !== 0x50 || bytes[1] !== 0x4B) {
+          Swal.fire("Gagal", "Isi file dari server bukan Excel yang valid. Coba lagi, atau deploy ulang Code.gs.", "error");
+          return;
+        }
+
+        const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        const urlBlob = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = urlBlob;
+        link.setAttribute("download", `LEGER_KELAS_${kelasDipilih.toUpperCase()}.xlsx`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(urlBlob), 10000);
+      } catch (e) {
+        Swal.fire("Gagal", "File tidak dapat dibuat: " + e.message, "error");
+        return;
+      }
 
       Swal.fire("Berhasil!", `File Excel Leger Kelas ${kelasDipilih.toUpperCase()} berhasil diunduh dan siap cetak.`, "success");
     })
