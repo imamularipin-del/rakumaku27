@@ -6019,6 +6019,17 @@ function aksiEditTP(btn) {
 
 function simpanTP(btn) {
   const tr = btn.closest("tr");
+
+  // ✅ CONFIRM
+  notifConfirm("Simpan data TP ini?")
+    .then(result => {
+      if (!result.isConfirmed) return;
+      kirimSimpanTP_(tr);
+    });
+}
+
+// Validasi baris + kirim ke server (dipakai tombol 💾 di baris dan tombol Simpan di modal Edit TP)
+function kirimSimpanTP_(tr) {
   const inputs = tr.querySelectorAll("input");
 
   const data = {
@@ -6046,31 +6057,26 @@ function simpanTP(btn) {
     return;
   }
 
-  // ✅ CONFIRM
-  notifConfirm("Simpan data TP ini?")
-    .then(result => {
-      if (!result.isConfirmed) return;
+  notifLoading("Menyimpan data TP...");
 
-      notifLoading("Menyimpan data TP...");
+  google.script.run
+    .withSuccessHandler(() => {
+      closeLoading();
 
-      google.script.run
-        .withSuccessHandler(() => {
-          closeLoading();
+      tr.dataset.new = "false";
 
-          tr.dataset.new = "false";
+      notifSukses("✅ Data TP berhasil disimpan");
 
-          notifSukses("✅ Data TP berhasil disimpan");
-
-          // efek visual
-          tr.classList.add("bg-green-50");
-          setTimeout(() => tr.classList.remove("bg-green-50"), 1000);
-        })
-        .withFailureHandler(err => {
-          closeLoading();
-          notifError("Gagal simpan: " + (err.message || err));
-        })
-        .saveTP(localStorage.getItem("userId") || "", data);
-    });
+      // efek visual
+      tr.classList.add("bg-green-50");
+      setTimeout(() => tr.classList.remove("bg-green-50"), 1000);
+    })
+    .withFailureHandler(err => {
+      closeLoading();
+      notifError("Gagal simpan: " + (err.message || err) +
+        " (perubahan masih ada di tabel, klik 💾 pada baris untuk mencoba lagi)");
+    })
+    .saveTP(localStorage.getItem("userId") || "", data);
 }
 
 function hapusBarisTP(btn) {
@@ -6145,30 +6151,25 @@ function openModalTP(btn) {
 }
 
 function saveModalTP() {
+  const tr = currentRowTP;
+  if (!tr) return;
+
   const textareas = document.querySelectorAll("#modalContentTP textarea");
-  const inputs = currentRowTP.querySelectorAll("input");
+  const inputs = tr.querySelectorAll("input");
 
   textareas.forEach((ta, i) => {
-    inputs[i].value = ta.value;
+    if (inputs[i]) inputs[i].value = ta.value;
   });
 
   // di HP: TP yang kosong disembunyikan, perbarui setelah diedit
-  currentRowTP.querySelectorAll("td.tp-fld").forEach(td => {
+  tr.querySelectorAll("td.tp-fld").forEach(td => {
     const inp = td.querySelector("input");
     td.classList.toggle("tp-kosong", !(inp && inp.value.trim()));
   });
 
-  // 1. Tutup modal/pop-up pengeditan
+  // Tutup modal, lalu SIMPAN ke server (sebelumnya hanya mengubah tampilan tabel)
   closeModalTP();
-
-  // 2. TAMPILKAN NOTIFIKASI BERHASIL (Sistem bawaan Anda)
-  notifSukses("✅ Perubahan TP berhasil diterapkan ke tabel");
-
-  // 3. EFEK VISUAL (Opsional: Baris tabel berkedip hijau sebentar agar user tahu baris mana yang berubah)
-  if (currentRowTP) {
-    currentRowTP.classList.add("bg-green-50");
-    setTimeout(() => currentRowTP.classList.remove("bg-green-50"), 1000);
-  }
+  kirimSimpanTP_(tr);
 }
 
 function closeModalTP() {
