@@ -29,7 +29,7 @@
     getAllSiswa: 1, addSiswa: 1, updateSiswa: 1, deleteSiswa: 1, processUploadSiswa: 1, uploadFotoSiswa: 1,
     tambahMapel: 1, hapusMapel: 1, clearIsiMapel: 1, syncDataSiswaToMapel: 1, processUploadData: 1,
     saveBatchNilai: 1, saveOrUpdateData: 1, getSiswaByKelas: 1, exportExcel: 1,
-    getRaporSiswa: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1,
+    getRaporSiswa: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1, getRingkasKelengkapanLogin: 1,
     getMapelPesananGuru: 1, getPesanMapel: 1,
     getAllUsers: 1, updateUser: 1, deleteUser: 1, saveAllUsers: 1,
     processUploadIdentitas: 1, updateIdentitasSekolah: 1, updateAppInfo: 1,
@@ -2595,6 +2595,11 @@ function unggahAbsensi() {
             // default guru/admin
             localStorage.setItem("activeTab", "nilai");
             showTab('nilai');
+
+            // popup status kelengkapan data (khusus guru), non-blocking
+            if ((user.role || "").toLowerCase() === "guru") {
+              setTimeout(popupKelengkapanLogin_, 1800);
+            }
           }
 
           // ================= RESET INPUT =================
@@ -7676,6 +7681,87 @@ function modalSiswaBaca_(baca) {
     });
     var info = document.getElementById("s_fotoInfo"); if (info) info.classList.toggle("hidden", !!baca);
   }
+}
+
+/* ================= POPUP KELENGKAPAN DATA SAAT LOGIN (guru) =================
+   Berjalan di latar belakang setelah login; jika gagal/lambat, diam saja (tidak mengganggu).
+   Data diringkas & di-cache 10 menit di server. */
+function popupKelengkapanLogin_() {
+  if (typeof Swal === "undefined") return;
+  google.script.run
+    .withSuccessHandler(function (r) {
+      try { tampilPopupKelengkapan_(r); } catch (e) { console.log(e); }
+    })
+    .withFailureHandler(function (e) { console.log("Ringkas kelengkapan gagal:", e); })
+    .getRingkasKelengkapanLogin(false);
+}
+
+function tampilPopupKelengkapan_(r) {
+  if (!r || !r.nilai) return;
+  if (document.getElementById("app").classList.contains("hidden")) return;   // sudah logout
+
+  var adaAbsensi = !document.getElementById("tabAbsensi")?.classList.contains("hidden") && !!r.absensi;
+  var n = r.nilai, a = adaAbsensi ? r.absensi : null;
+
+  var total = n.total + (a ? a.total : 0);
+  var lengkap = n.lengkap + (a ? a.lengkap : 0);
+  var persen = total ? Math.floor(lengkap / total * 100) : 0;
+
+  var nilaiOk = n.total > 0 && n.lengkap === n.total && !n.tpKosong;
+  var absOk = !a || (a.total > 0 && a.lengkap === a.total);
+  var siap = nilaiOk && absOk;
+
+  var tahun = escHtml_(r.semester || "");
+  if (siap) {
+    Swal.fire({
+      icon: "success",
+      title: "Data sudah lengkap 100%",
+      html: '<div style="font-size:14px">Seluruh data nilai' + (a ? ' dan absensi' : '') +
+        ' Anda sudah terisi.<br><b>Rapor siap untuk dicetak.</b></div>',
+      confirmButtonText: "Oke",
+      confirmButtonColor: "#16a34a"
+    });
+    return;
+  }
+
+  var baris = [];
+  if (n.total === 0) {
+    baris.push('<li>Nilai: belum ada data nilai untuk mapel/kelas Anda.</li>');
+  } else if (!nilaiOk) {
+    var sisa = n.total - n.lengkap;
+    baris.push('<li><b>Nilai</b>: ' + sisa + ' dari ' + n.total + ' data belum lengkap' +
+      (n.tpKosong ? ' (ada mapel/kelas yang Tujuan Pembelajarannya belum diisi)' : '') + '.</li>');
+    n.perlu.forEach(function (k) {
+      baris.push('<li style="margin-left:14px;list-style:circle">' + escHtml_(k.mapel) + ' · ' + escHtml_(k.kelas) +
+        (k.tpKosong ? ' — TP kosong' : ' — ' + k.belum + ' siswa') + '</li>');
+    });
+    if (n.perluSisa) baris.push('<li style="margin-left:14px;list-style:circle">dan ' + n.perluSisa + ' lainnya…</li>');
+  }
+  if (a && !absOk) {
+    baris.push('<li><b>Absensi</b>: ' + (a.total - a.lengkap) + ' dari ' + a.total + ' siswa belum lengkap.</li>');
+    a.perlu.forEach(function (k) {
+      baris.push('<li style="margin-left:14px;list-style:circle">Kelas ' + escHtml_(k.kelas) + ' — ' + k.belum + ' siswa</li>');
+    });
+    if (a.perluSisa) baris.push('<li style="margin-left:14px;list-style:circle">dan ' + a.perluSisa + ' kelas lainnya…</li>');
+  }
+
+  Swal.fire({
+    icon: "warning",
+    title: "Data belum lengkap (" + persen + "%)",
+    html: '<div style="text-align:left;font-size:14px">' +
+      '<div style="background:#e5e7eb;border-radius:9999px;height:10px;overflow:hidden;margin-bottom:10px">' +
+      '<div style="background:#f59e0b;height:10px;width:' + persen + '%"></div></div>' +
+      '<p style="margin-bottom:6px"><b>Mohon lengkapi seluruh data</b> sebelum rapor dicetak' + (tahun ? ' (' + tahun + ')' : '') + ':</p>' +
+      '<ul style="list-style:disc;padding-left:20px;max-height:220px;overflow:auto">' + baris.join("") + '</ul></div>',
+    showCancelButton: true,
+    confirmButtonText: "Lengkapi Sekarang",
+    cancelButtonText: "Nanti",
+    confirmButtonColor: "#2563eb"
+  }).then(function (res) {
+    if (!res.isConfirmed) return;
+    klgMode = (!nilaiOk || !a) ? "nilai" : "absensi";
+    showTab("kelengkapan");
+  });
 }
 
 function closeModalSiswa() {
