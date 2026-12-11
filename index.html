@@ -1373,7 +1373,7 @@
           type="text"
           id="searchSiswa"
           placeholder="🔍 Cari NIS / Nama / Kelas..."
-          onkeyup="renderSiswaTable()"
+          oninput="cariSiswa_()"
           class="border px-4 py-2 rounded-lg w-full md:w-72 focus:ring-2 focus:ring-blue-400 outline-none">
 
         <!-- RESET -->
@@ -7838,9 +7838,7 @@ function uploadTPExcel() {
 function unduhDataSiswa() {
   if (!allSiswa || !allSiswa.length) { notifWarning("Belum ada data siswa untuk diunduh."); return; }
   var kw = (document.getElementById("searchSiswa").value || "").toLowerCase().trim();
-  var rows = kw ? allSiswa.filter(function (s) {
-    return Object.values(s).join(" ").toLowerCase().indexOf(kw) !== -1;
-  }) : allSiswa;
+  var rows = siswaTersaring_();
   if (!rows.length) { notifWarning("Tidak ada data yang cocok dengan pencarian."); return; }
 
   var header = Object.keys(allSiswa[0]);   // urutan & nama kolom persis seperti di sheet
@@ -8913,6 +8911,23 @@ function simpanSemuaUsers() {
 
 }
 
+/* Pencarian siswa: cocokkan NIS, NISN, Nama, Kelas. Beberapa kata = semua harus cocok. */
+function siswaTersaring_() {
+  var kw = (document.getElementById("searchSiswa") && document.getElementById("searchSiswa").value || "")
+    .toLowerCase().trim();
+  if (!kw) return allSiswa || [];
+  var kata = kw.split(/\s+/);
+  return (allSiswa || []).filter(function (s) {
+    var teks = [s["NIS"], s["NISN"], s["Nama"] || s["NAMA"], s["Kelas"]].join(" ").toLowerCase();
+    return kata.every(function (k) { return teks.indexOf(k) !== -1; });
+  });
+}
+/* dipanggil saat mengetik: selalu kembali ke halaman 1 */
+function cariSiswa_() {
+  currentSiswaPage = 1;
+  renderSiswaTable();
+}
+
 function renderSiswaTable() {
 
   const tbody =
@@ -8923,25 +8938,18 @@ function renderSiswaTable() {
   tbody.innerHTML = "";
 
   // ================= SEARCH =================
-  const keyword = (
-    document.getElementById("searchSiswa")
-      ?.value || ""
-  ).toLowerCase();
-
-  const filtered = allSiswa.filter(s => {
-
-    return Object.values(s)
-      .join(" ")
-      .toLowerCase()
-      .includes(keyword);
-
-  });
+  const filtered = siswaTersaring_();
 
   // ================= LIMIT =================
   siswaPerPage = parseInt(
     document.getElementById("siswaPerPage")
       ?.value || 10
   );
+
+  // halaman tidak boleh melebihi jumlah halaman hasil
+  const maxPageNow = Math.max(1, Math.ceil(filtered.length / siswaPerPage));
+  if (currentSiswaPage > maxPageNow) currentSiswaPage = maxPageNow;
+  if (currentSiswaPage < 1) currentSiswaPage = 1;
 
   const start =
     (currentSiswaPage - 1) * siswaPerPage;
@@ -8963,6 +8971,9 @@ function renderSiswaTable() {
         </td>
       </tr>
     `;
+
+    const infoKosong = document.getElementById("siswaInfoPage");
+    if (infoKosong) infoKosong.innerHTML = "Menampilkan <b>0</b> dari <b>0</b> siswa";
 
     return;
   }
@@ -9035,7 +9046,7 @@ function renderSiswaTable() {
 function nextSiswaPage() {
 
   const maxPage = Math.ceil(
-    allSiswa.length / siswaPerPage
+    siswaTersaring_().length / siswaPerPage
   );
 
   if (currentSiswaPage < maxPage) {
@@ -9072,6 +9083,7 @@ function clearSearchSiswa() {
 
   document.getElementById("searchSiswa").value = "";
 
+  currentSiswaPage = 1;
   renderSiswaTable();
 
 }
