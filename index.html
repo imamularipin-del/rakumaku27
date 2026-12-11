@@ -1415,47 +1415,52 @@
       </div>
 
       <!-- RIGHT -->
-      <div class="flex flex-wrap gap-2 items-center">
+      <div class="flex flex-wrap gap-2 items-center lg:justify-end">
 
-        <!-- FILE -->
+        <!-- GRUP DATA EXCEL: pilih file - unggah - unduh -->
         <input
           type="file"
           id="excelUploadSiswa"
           accept=".xls,.xlsx,.csv"
-          class="border px-2 py-2 rounded text-sm w-full md:w-auto">
+          title="Pilih file Excel hasil Unduh Data Siswa (kolom dicocokkan berdasarkan nama header)"
+          class="siswa-admin-only border px-2 py-2 rounded-lg text-sm w-full md:w-64">
 
-        <!-- UPLOAD -->
         <button
           onclick="uploadSiswaExcel()"
-          class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex-1 md:flex-none">
-
+          title="Unggah file Excel: NIS yang sudah ada diperbarui, NIS baru ditambahkan"
+          class="siswa-admin-only bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex-1 md:flex-none">
           ⬆️ Unggah
-
         </button>
 
-        <!-- FOTO MASSAL -->
+        <button
+          onclick="unduhDataSiswa()"
+          title="Unduh data siswa ke Excel (sesuai kolom di sheet). Jika kolom cari terisi, hanya hasil pencarian yang diunduh."
+          class="bg-teal-600 text-white px-4 py-2 rounded-lg hover:bg-teal-700 flex-1 md:flex-none">
+          ⬇️ Unduh
+        </button>
+
+        <div class="siswa-admin-only hidden lg:block w-px h-8 bg-gray-300 mx-1"></div>
+
+        <!-- GRUP FOTO & TAMBAH -->
         <input type="file" id="fotoMassal" accept="image/jpeg,image/png,image/webp" multiple class="hidden" onchange="unggahFotoMassal(this.files)">
         <button
           onclick="document.getElementById('fotoMassal').click()"
           title="Pilih banyak foto sekaligus. Nama file = NIS atau NISN, contoh 262701001.jpg"
-          class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 flex-1 md:flex-none">
+          class="siswa-admin-only bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 flex-1 md:flex-none">
           📷 Foto Massal
         </button>
 
-        <!-- TAMBAH -->
         <button
           onclick="tambahSiswaForm()"
-          class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex-1 md:flex-none">
-
+          class="siswa-admin-only bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex-1 md:flex-none">
           ➕ Tambah
-
         </button>
 
       </div>
 
     </div>
     
-    <p class="mobile-hint">Ketuk Edit pada kartu siswa untuk mengubah data, atau Hapus untuk menghapusnya.</p>
+    <p class="mobile-hint">Ketuk Edit pada kartu siswa untuk mengubah data, atau Hapus untuk menghapusnya (guru: ketuk Lihat untuk melihat detail).</p>
     <div class="overflow-x-auto bg-white rounded shadow wrap-cards">
       <table class="tbl-cards min-w-[1200px] w-full text-sm">
         <thead class="bg-gray-200">
@@ -1830,7 +1835,7 @@
         <input id="s_kerja_wali" placeholder="Pekerjaan Wali" class="border p-2 rounded">
         <input id="s_alamat_wali" placeholder="Alamat Wali" class="border p-2 rounded">
 
-        <div class="md:col-span-2 border rounded p-3 bg-gray-50">
+        <div id="s_fotoBox" class="md:col-span-2 border rounded p-3 bg-gray-50">
           <div class="text-sm font-semibold mb-2">📷 Pas Foto Siswa (3x4)</div>
           <div class="flex items-center gap-3 flex-wrap">
             <div style="width:60px;height:80px" class="border bg-white flex items-center justify-center text-xs text-gray-400 overflow-hidden">
@@ -1848,7 +1853,7 @@
 
       <div class="flex justify-end gap-2 mt-4">
         <button onclick="closeModalSiswa()" class="bg-gray-400 text-white px-4 py-2 rounded">Batal</button>
-        <button onclick="simpanEditSiswa()" class="bg-blue-600 text-white px-4 py-2 rounded">💾 Simpan</button>
+        <button id="btnSimpanSiswa" onclick="simpanEditSiswa()" class="bg-blue-600 text-white px-4 py-2 rounded">💾 Simpan</button>
       </div>
     </div>
   </div>
@@ -2992,6 +2997,7 @@ function unggahAbsensi() {
               notifSukses(msg || "Upload data siswa berhasil");
 
               input.value = "";
+              loadDataSiswa();
             })
             .withFailureHandler(err => {
               closeLoading();
@@ -3368,6 +3374,10 @@ function unggahAbsensi() {
           ?.classList.remove("hidden");
 
         document.getElementById("tabKelengkapan")
+          ?.classList.remove("hidden");
+
+        // Data Siswa: guru boleh MELIHAT & mengunduh (hanya kelas yang diampu, dibatasi server)
+        document.getElementById("tabDatasiswa")
           ?.classList.remove("hidden");
         
         // Upload nilai
@@ -7305,6 +7315,7 @@ function loadDataSiswa() {
       closeLoading();
       allSiswa = data || [];
       currentSiswaPage = 1;
+      aturToolbarSiswa_();
       renderSiswaTable();
     })
     .withFailureHandler(err => {
@@ -7422,13 +7433,15 @@ function editSiswa(nis) {
         document.getElementById("s_wali").value = s["Nama Wali"] || "";
         document.getElementById("s_kerja_wali").value = s["Pekerjaan Wali"] || "";
         document.getElementById("s_alamat_wali").value = s["Alamat Wali"] || "";
-        fotoSiswaSet_(s["Foto"] || "", true);
+        var bacaSaja = !siswaAdmin_();
+        modalSiswaBaca_(bacaSaja);
+        fotoSiswaSet_(s["Foto"] || "", !bacaSaja);
 
         // 🔒 KUNCI NIS
         document.getElementById("s_nis").disabled = true;
 
         // ✏️ UBAH JUDUL MODAL
-        document.querySelector("#modalSiswa h2").textContent = "✏️ Edit Data Siswa";
+        document.querySelector("#modalSiswa h2").textContent = bacaSaja ? "👁️ Detail Data Siswa" : "✏️ Edit Data Siswa";
 
         // 🟢 TAMPILKAN MODAL
         const modal = document.getElementById("modalSiswa");
@@ -7637,6 +7650,34 @@ async function unggahFotoMassal(files) {
   });
 }
 
+/* ================= PERAN DI DATA SISWA ================= */
+function siswaAdmin_() {
+  var r = (localStorage.getItem("roleUser") || "").toLowerCase();
+  return r === "admin" || r === "superadmin";
+}
+/* Guru: hanya melihat & mengunduh. Tombol unggah/foto massal/tambah disembunyikan. */
+function aturToolbarSiswa_() {
+  var adm = siswaAdmin_();
+  document.querySelectorAll("#tab-content-datasiswa .siswa-admin-only").forEach(function (el) {
+    el.classList.toggle("hidden", !adm);
+  });
+}
+/* Modal dipakai bersama: mode baca (guru) atau ubah (admin) */
+function modalSiswaBaca_(baca) {
+  document.querySelectorAll("#formSiswa input, #formSiswa select, #formSiswa textarea").forEach(function (el) {
+    el.disabled = !!baca;
+  });
+  var simpan = document.getElementById("btnSimpanSiswa");
+  if (simpan) simpan.classList.toggle("hidden", !!baca);
+  var fotoBox = document.getElementById("s_fotoBox");
+  if (fotoBox) {
+    ["s_fotoFile", "s_fotoBtn"].forEach(function (id) {
+      var e = document.getElementById(id); if (e) e.classList.toggle("hidden", !!baca);
+    });
+    var info = document.getElementById("s_fotoInfo"); if (info) info.classList.toggle("hidden", !!baca);
+  }
+}
+
 function closeModalSiswa() {
   const modal = document.getElementById("modalSiswa");
   modal.classList.add("hidden");
@@ -7650,6 +7691,7 @@ function tambahSiswaForm() {
   // kosongkan semua input
   document.querySelectorAll("#formSiswa input").forEach(i => i.value = "");
 
+  modalSiswaBaca_(false);
   // aktifkan NIS (karena tambah)
   document.getElementById("s_nis").disabled = false;
   fotoSiswaSet_("", false);
@@ -7668,7 +7710,7 @@ function setupRoleUI(role) {
   // reset dulu
   document.getElementById("tabDatasiswa").classList.add("hidden");
 
-  if (role === "admin" || role === "superadmin") {
+  if (role === "admin" || role === "superadmin" || role === "guru") {
     document.getElementById("tabDatasiswa").classList.remove("hidden");
   }
 }
@@ -7790,6 +7832,33 @@ function uploadTPExcel() {
 
       reader.readAsArrayBuffer(file);
     });
+}
+
+/* ================= UNDUH DATA SISWA (Excel, kolom = header sheet "Data Siswa") ================= */
+function unduhDataSiswa() {
+  if (!allSiswa || !allSiswa.length) { notifWarning("Belum ada data siswa untuk diunduh."); return; }
+  var kw = (document.getElementById("searchSiswa").value || "").toLowerCase().trim();
+  var rows = kw ? allSiswa.filter(function (s) {
+    return Object.values(s).join(" ").toLowerCase().indexOf(kw) !== -1;
+  }) : allSiswa;
+  if (!rows.length) { notifWarning("Tidak ada data yang cocok dengan pencarian."); return; }
+
+  var header = Object.keys(allSiswa[0]);   // urutan & nama kolom persis seperti di sheet
+  var data = rows.map(function (s) {
+    var o = {};
+    header.forEach(function (h) { var v = s[h]; o[h] = (v == null ? "" : v); });
+    return o;
+  });
+  var ws = XLSX.utils.json_to_sheet(data, { header: header });
+  ws["!cols"] = header.map(function (h) {
+    var w = h.length;
+    data.slice(0, 200).forEach(function (r) { w = Math.max(w, String(r[h]).length); });
+    return { wch: Math.min(Math.max(w + 2, 8), 45) };
+  });
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Data Siswa");
+  XLSX.writeFile(wb, "Data_Siswa_" + new Date().toISOString().slice(0, 10) + ".xlsx");
+  notifSukses(rows.length + " siswa diunduh" + (kw ? " (sesuai pencarian)." : "."));
 }
 
 function filterSiswa() {
@@ -8917,6 +8986,7 @@ function renderSiswaTable() {
 
         <td class="px-3 py-2 td-aksi space-x-2">
 
+          ${siswaAdmin_() ? `
           <button
             onclick="editSiswa('${s["NIS"]}')"
             class="bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600">
@@ -8927,7 +8997,12 @@ function renderSiswaTable() {
             onclick="hapusSiswa('${s["NIS"]}')"
             class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">
             🗑️<span class="btn-lbl">Hapus</span>
-          </button>
+          </button>` : `
+          <button
+            onclick="editSiswa('${s["NIS"]}')"
+            class="bg-sky-600 text-white px-3 py-1 rounded hover:bg-sky-700">
+            👁️<span class="btn-lbl">Lihat</span>
+          </button>`}
 
         </td>
 
