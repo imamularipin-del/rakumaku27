@@ -3778,21 +3778,39 @@ function kelMuatCfg(cb) {
   } catch (e) { fb(); }
 }
 
+var kelSiswaErr = "";
 function kelMuatSiswa(cb) {
-  if (kelSiswaMap && Date.now() - kelSiswaTs < 300000) { cb(); return; }
-  var gagal = function () { kelSiswaMap = kelSiswaMap || {}; cb(); };
+  if (kelSiswaMap && kelSiswaList.length && Date.now() - kelSiswaTs < 300000) { cb(); return; }
+  var gagal = function (err) {
+    kelSiswaErr = err ? String(err.message || err) : "tidak ada respons dari server";
+    kelSiswaMap = kelSiswaMap || {}; cb();
+  };
   try {
     google.script.run
       .withSuccessHandler(function (list) {
-        kelSiswaList = list || [];
+        try { if (typeof list === "string") list = JSON.parse(list); } catch (e) { list = []; }
+        if (list && !Array.isArray(list) && Array.isArray(list.data)) list = list.data;
+        kelSiswaList = Array.isArray(list) ? list : [];
         kelSiswaMap = {};
         kelSiswaList.forEach(function (s) { kelSiswaMap[String(s.NIS)] = s; });
-        kelSiswaTs = Date.now();
+        kelSiswaTs = Date.now(); kelSiswaErr = "";
         cb();
       })
       .withFailureHandler(gagal)
       .getAllSiswa();
-  } catch (e) { gagal(); }
+  } catch (e) { gagal(e); }
+}
+
+function kelNormKelas(k) { return String(k == null ? "" : k).toLowerCase().replace(/kelas|[\s._-]/g, ""); }
+function kelSiswaKelas(kelas) {
+  var t = kelNormKelas(kelas);
+  return kelSiswaList.filter(function (s) { return kelNormKelas(s.Kelas) === t; });
+}
+function kelPesanKosong(kelas) {
+  if (kelSiswaErr) return "Gagal mengambil data siswa: " + kelSiswaErr;
+  if (!kelSiswaList.length) return "Data siswa kosong (0 baris dari getAllSiswa).";
+  var u = {}; kelSiswaList.forEach(function (s) { u[String(s.Kelas)] = 1; });
+  return "Tidak ada siswa untuk kelas \"" + kelas + "\". Kelas yang ada di Data Siswa: " + Object.keys(u).slice(0, 10).join(", ");
 }
 
 function kelMuatIdent(cb) {
@@ -3966,8 +3984,8 @@ function kelCetakKelas() {
     kelMuatSiswa(function () {
       kelMuatIdent(function (ident) {
         closeLoading();
-        var rows = kelSiswaList.filter(function (s) { return String(s.Kelas || "").trim() === kelas; });
-        if (!rows.length) { notifWarning("Tidak ada siswa di kelas " + kelas); return; }
+        var rows = kelSiswaKelas(kelas);
+        if (!rows.length) { notifWarning(kelPesanKosong(kelas)); return; }
         kelBuka(rows, ident);
       });
     });
@@ -3980,8 +3998,8 @@ function kelPratinjau() {
   kelAmbilForm(); // pakai isian form saat ini, belum disimpan pun boleh
   kelMuatSiswa(function () {
     kelMuatIdent(function (ident) {
-      var rows = kelSiswaList.filter(function (s) { return !kelas || String(s.Kelas || "").trim() === kelas; });
-      if (!rows.length) { notifWarning("Belum ada data siswa untuk dipratinjau."); return; }
+      var rows = kelas ? kelSiswaKelas(kelas) : kelSiswaList;
+      if (!rows.length) { notifWarning(kelPesanKosong(kelas || "(semua)")); return; }
       kelBuka([rows[0]], ident);
     });
   });
