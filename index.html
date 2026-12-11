@@ -3420,7 +3420,8 @@ function unggahAbsensi() {
         // 🔒 PROTEKSI UTAMA GURU: KHUSUS GURU PJOK DAN PADBP
         // Sembunyikan Tombol Leger & Rangking dari pandangan mereka secara instan
         // =====================================================================
-        if (mapel === "pjok" || mapel === "padbp" || mapel.includes("pjok") || mapel.includes("padbp")) {
+        // Leger & Rangking: khusus guru kelas (guru mapel tidak melihat tombolnya)
+        if (!guruKelas) {
           elemenLeger?.classList.add("hidden");
         }
 
