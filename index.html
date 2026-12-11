@@ -29,7 +29,7 @@
     getAllSiswa: 1, addSiswa: 1, updateSiswa: 1, deleteSiswa: 1, processUploadSiswa: 1,
     tambahMapel: 1, hapusMapel: 1, clearIsiMapel: 1, syncDataSiswaToMapel: 1, processUploadData: 1,
     saveBatchNilai: 1, saveOrUpdateData: 1, getSiswaByKelas: 1, exportExcel: 1,
-    getRaporSiswa: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1,
+    getRaporSiswa: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1,
     getMapelPesananGuru: 1, getPesanMapel: 1,
     getAllUsers: 1, updateUser: 1, deleteUser: 1, saveAllUsers: 1,
     processUploadIdentitas: 1, updateIdentitasSekolah: 1, updateAppInfo: 1,
@@ -713,7 +713,7 @@
         <nav class="sb-nav" id="tabMenu">
         <button type="button" onclick="showTab('beranda')" id="tabBeranda" class="nav-item bg-gray-300"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Beranda</span></button>
         <button type="button" onclick="showTab('nilai')" id="tabNilai" class="nav-item bg-blue-600 text-white"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12a3 3 0 013 3v13H7a3 3 0 01-3-3V4z"/><path d="M8 9h7M8 13h7"/></svg><span>Nilai</span></button>
-        <button type="button" onclick="showTab('kelengkapan')" id="tabKelengkapan" class="nav-item bg-gray-300 hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/></svg><span>Kelengkapan Nilai</span></button>
+        <button type="button" onclick="showTab('kelengkapan')" id="tabKelengkapan" class="nav-item bg-gray-300 hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/></svg><span>Kelengkapan Data</span></button>
         <button type="button" onclick="showTab('absensi')" id="tabAbsensi" class="nav-item bg-gray-300"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Absensi</span></button>
         <button type="button" onclick="showTab('kokurikuler')" id="tabKokurikuler" class="nav-item bg-gray-300 hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg><span>Kokurikuler</span></button>
         <button type="button" onclick="showTab('bankkokurikuler')" id="tabBankKokurikuler" class="nav-item bg-gray-300 hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2V5z"/><path d="M4 19a2 2 0 012-2h12M9 7h6M9 11h6"/></svg><span>Bank Kokurikuler</span></button>
@@ -1009,7 +1009,7 @@
 
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-lg font-bold">📈 Kelengkapan Input Nilai</h2>
+          <h2 class="text-lg font-bold">📈 Kelengkapan Input</h2>
           <p id="klgSemester" class="text-xs text-gray-500"></p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -1023,10 +1023,12 @@
         </div>
       </div>
 
-      <p class="text-xs text-gray-500">
-        Nilai dibandingkan dengan jumlah TP yang sudah diisi di tab Tujuan Pembelajaran (semester aktif).
-        Nilai yang diinput di kolom TP yang belum ada TP-nya, atau bukan angka 0–100, ditandai <b>tidak sesuai</b>.
-      </p>
+      <div class="inline-flex rounded-lg overflow-hidden border border-gray-300" role="tablist">
+        <button type="button" id="klgModeNilai" onclick="klgGantiMode('nilai')" class="px-4 py-2 text-sm font-semibold">📚 Nilai</button>
+        <button type="button" id="klgModeAbsensi" onclick="klgGantiMode('absensi')" class="px-4 py-2 text-sm font-semibold border-l border-gray-300">📅 Absensi</button>
+      </div>
+
+      <p id="klgKet" class="text-xs text-gray-500"></p>
 
       <div id="klgRingkas" class="bg-white rounded-xl shadow border border-gray-100 p-4"></div>
       <div id="klgDaftar" class="grid gap-3 grid-cols-1 md:grid-cols-2 2xl:grid-cols-3"></div>
@@ -3450,34 +3452,87 @@ function unggahAbsensi() {
     const KLG_WARNA = { lengkap: "#16a34a", sebagian: "#f59e0b", kosong: "#ef4444", janggal: "#7c3aed" };
     let klgData = null;
 
+    let klgMode = "nilai";
+    let klgDataAbs = null;
+
+    const KLG_KET = {
+      nilai: 'Nilai dibandingkan dengan jumlah TP yang sudah diisi di tab Tujuan Pembelajaran (semester aktif). ' +
+             'Nilai yang diinput di kolom TP yang belum ada TP-nya, atau bukan angka 0–100, ditandai <b>tidak sesuai</b>.',
+      absensi: 'Per kelas, dihitung dari seluruh siswa di Data Siswa: kehadiran (sakit, izin, alpa), tinggi &amp; berat badan, dan kelengkapan ekskul. ' +
+               'Angka 0 dianggap sudah diisi. Ekskul bersifat opsional, tetapi bila nama ekskul terisi, nilai dan keterangannya perlu diisi.'
+    };
+
+    function klgGantiMode(mode) {
+      const adaAbsensi = !document.getElementById("tabAbsensi")?.classList.contains("hidden");
+      klgMode = (mode === "absensi" && adaAbsensi) ? "absensi" : "nilai";
+
+      const aktif = "bg-blue-600 text-white", mati = "bg-white text-gray-700 hover:bg-gray-100";
+      const bN = document.getElementById("klgModeNilai"), bA = document.getElementById("klgModeAbsensi");
+      bN.className = "px-4 py-2 text-sm font-semibold " + (klgMode === "nilai" ? aktif : mati);
+      bA.className = "px-4 py-2 text-sm font-semibold border-l border-gray-300 " + (klgMode === "absensi" ? aktif : mati);
+      bA.classList.toggle("hidden", !adaAbsensi);   // guru PJOK/PAdBP tidak memakai absensi
+      document.getElementById("klgKet").innerHTML = KLG_KET[klgMode];
+
+      loadKelengkapan();
+    }
+
+    function klgIsiPilihanKelas_(kelasUnik) {
+      const sel = document.getElementById("klgKelas");
+      const lama = sel.value;
+      sel.innerHTML = '<option value="">Semua kelas</option>' +
+        kelasUnik.map(function (k) { return '<option value="' + escHtml_(k) + '">' + escHtml_(k) + '</option>'; }).join("");
+      if (kelasUnik.indexOf(lama) >= 0) sel.value = lama;
+    }
+
     function loadKelengkapan() {
       const daftar = document.getElementById("klgDaftar");
       const ringkas = document.getElementById("klgRingkas");
       if (!daftar || !ringkas) return;
 
-      ringkas.innerHTML = '<p class="text-sm text-gray-500">Memuat data kelengkapan nilai...</p>';
+      // pertama kali dibuka: tampilkan toggle & keterangan sesuai mode
+      document.getElementById("klgKet").innerHTML = KLG_KET[klgMode];
+      const adaAbsensi = !document.getElementById("tabAbsensi")?.classList.contains("hidden");
+      if (klgMode === "absensi" && !adaAbsensi) klgMode = "nilai";
+      const aktif = "bg-blue-600 text-white", mati = "bg-white text-gray-700 hover:bg-gray-100";
+      document.getElementById("klgModeNilai").className = "px-4 py-2 text-sm font-semibold " + (klgMode === "nilai" ? aktif : mati);
+      document.getElementById("klgModeAbsensi").className = "px-4 py-2 text-sm font-semibold border-l border-gray-300 " + (klgMode === "absensi" ? aktif : mati);
+      document.getElementById("klgModeAbsensi").classList.toggle("hidden", !adaAbsensi);
+
+      ringkas.innerHTML = '<p class="text-sm text-gray-500">Memuat data kelengkapan...</p>';
       daftar.innerHTML = "";
+
+      const mode = klgMode;
+      const gagal = function (err) {
+        ringkas.innerHTML = '<p class="text-sm text-red-600">Gagal memuat: ' + escHtml_(err && err.message ? err.message : err) + '</p>';
+      };
+
+      if (mode === "absensi") {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (klgMode !== "absensi") return;      // pengguna sudah pindah mode
+            klgDataAbs = res || { kelompok: [], ringkas: {}, semester: "" };
+            klgIsiPilihanKelas_(klgDataAbs.kelompok.map(function (g) { return g.kelas; }));
+            document.getElementById("klgSemester").textContent =
+              klgDataAbs.semester ? "Semester aktif: " + klgDataAbs.semester : "";
+            renderKelengkapan();
+          })
+          .withFailureHandler(gagal)
+          .getInfografisAbsensi();
+        return;
+      }
 
       google.script.run
         .withSuccessHandler(function (res) {
+          if (klgMode !== "nilai") return;
           klgData = res || { kelompok: [], ringkas: {}, semester: "" };
-
-          // isi pilihan kelas (pertahankan pilihan sebelumnya)
-          const sel = document.getElementById("klgKelas");
-          const lama = sel.value;
           const kelasUnik = [];
           klgData.kelompok.forEach(function (g) { if (kelasUnik.indexOf(g.kelas) < 0) kelasUnik.push(g.kelas); });
-          sel.innerHTML = '<option value="">Semua kelas</option>' +
-            kelasUnik.map(function (k) { return '<option value="' + escHtml_(k) + '">' + escHtml_(k) + '</option>'; }).join("");
-          if (kelasUnik.indexOf(lama) >= 0) sel.value = lama;
-
+          klgIsiPilihanKelas_(kelasUnik);
           document.getElementById("klgSemester").textContent =
             klgData.semester ? "Semester aktif: " + klgData.semester : "";
           renderKelengkapan();
         })
-        .withFailureHandler(function (err) {
-          ringkas.innerHTML = '<p class="text-sm text-red-600">Gagal memuat: ' + escHtml_(err && err.message ? err.message : err) + '</p>';
-        })
+        .withFailureHandler(gagal)
         .getInfografisNilai();
     }
 
@@ -3486,6 +3541,7 @@ function unggahAbsensi() {
     }
 
     function renderKelengkapan() {
+      if (klgMode === "absensi") { renderKelengkapanAbsensi(); return; }
       if (!klgData) return;
       const kelasPilih = document.getElementById("klgKelas").value;
       const hanyaMasalah = document.getElementById("klgMasalah").checked;
@@ -3602,6 +3658,128 @@ function unggahAbsensi() {
             'class="mt-3 text-sm text-blue-700 hover:underline">Buka di tab Nilai →</button>' +
         '</div>';
       }).join("");
+    }
+
+    function renderKelengkapanAbsensi() {
+      if (!klgDataAbs) return;
+      const kelasPilih = document.getElementById("klgKelas").value;
+      const hanyaMasalah = document.getElementById("klgMasalah").checked;
+
+      let grup = klgDataAbs.kelompok.filter(function (g) { return !kelasPilih || g.kelas === kelasPilih; });
+
+      const rk = { total: 0, lengkap: 0, sebagian: 0, kosong: 0, janggal: 0 };
+      grup.forEach(function (g) { Object.keys(rk).forEach(function (f) { rk[f] += g[f]; }); });
+      const pct = rk.total ? Math.round(rk.lengkap / rk.total * 100) : 0;
+
+      const tile = function (warna, judul, angka, ket) {
+        return '<div class="rounded-lg border p-3" style="border-left:5px solid ' + warna + '">' +
+          '<div class="text-xs text-gray-500">' + judul + '</div>' +
+          '<div class="text-2xl font-bold" style="color:' + warna + '">' + angka + '</div>' +
+          '<div class="text-[11px] text-gray-400">' + ket + '</div></div>';
+      };
+
+      const ringkasEl = document.getElementById("klgRingkas");
+      if (!rk.total) {
+        ringkasEl.innerHTML = '<p class="text-sm text-gray-500">Belum ada data siswa untuk ditampilkan.</p>';
+      } else {
+        ringkasEl.innerHTML =
+          '<div class="flex flex-wrap items-center gap-4">' +
+            '<div style="position:relative;width:150px;height:150px;flex:none">' +
+              '<canvas id="klgDonut"></canvas>' +
+              '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none">' +
+                '<div class="text-2xl font-bold">' + pct + '%</div><div class="text-[11px] text-gray-500">lengkap</div></div>' +
+            '</div>' +
+            '<div class="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-2" style="min-width:240px">' +
+              tile(KLG_WARNA.lengkap, "✅ Lengkap", rk.lengkap, "absensi, tinggi &amp; berat terisi") +
+              tile(KLG_WARNA.sebagian, "🟡 Belum lengkap", rk.sebagian, "ada isian yang masih kosong") +
+              tile(KLG_WARNA.kosong, "🔴 Belum diisi", rk.kosong, "belum ada data sama sekali") +
+              tile(KLG_WARNA.janggal, "🟣 Perlu diperiksa", rk.janggal, "isian tidak wajar") +
+            '</div>' +
+          '</div>';
+
+        if (typeof Chart !== "undefined") {
+          if (window.klgGrafikObj_) window.klgGrafikObj_.destroy();
+          window.klgGrafikObj_ = new Chart(document.getElementById("klgDonut").getContext("2d"), {
+            type: "doughnut",
+            data: {
+              labels: ["Lengkap", "Belum lengkap", "Belum diisi", "Perlu diperiksa"],
+              datasets: [{ data: [rk.lengkap, rk.sebagian, rk.kosong, rk.janggal],
+                backgroundColor: [KLG_WARNA.lengkap, KLG_WARNA.sebagian, KLG_WARNA.kosong, KLG_WARNA.janggal], borderWidth: 1 }]
+            },
+            options: { cutout: "68%", maintainAspectRatio: false, plugins: { legend: { display: false } } }
+          });
+        }
+      }
+
+      const bermasalah = function (g) { return g.lengkap < g.total; };
+      if (hanyaMasalah) grup = grup.filter(bermasalah);
+      grup = grup.slice().sort(function (a, b) { return (bermasalah(b) ? 1 : 0) - (bermasalah(a) ? 1 : 0); });
+
+      const daftar = document.getElementById("klgDaftar");
+      if (!grup.length) {
+        daftar.innerHTML = rk.total
+          ? '<p class="text-sm text-green-700">🎉 Semua data absensi sudah lengkap.</p>'
+          : '';
+        return;
+      }
+
+      daftar.innerHTML = grup.map(function (g) {
+        const persen = g.total ? Math.round(g.lengkap / g.total * 100) : 0;
+        const seg = function (n, warna) {
+          return n ? '<div style="width:' + (n / g.total * 100) + '%;background:' + warna + '"></div>' : "";
+        };
+        const legenda = function (warna, n, label) {
+          return n ? '<span class="inline-flex items-center gap-1 mr-2"><span style="width:9px;height:9px;border-radius:50%;background:' + warna + ';display:inline-block"></span>' + n + ' ' + label + '</span>' : "";
+        };
+        const aspek = function (label, n) {
+          const w = g.total ? Math.round(n / g.total * 100) : 0;
+          const warna = n === g.total ? KLG_WARNA.lengkap : (n === 0 ? KLG_WARNA.kosong : KLG_WARNA.sebagian);
+          return '<div class="flex items-center gap-2 text-xs mt-1"><span style="width:104px;flex:none">' + label + '</span>' +
+            '<div class="flex-1 overflow-hidden rounded-full" style="height:7px;background:#e5e7eb"><div style="width:' + w + '%;height:100%;background:' + warna + '"></div></div>' +
+            '<span style="width:46px;text-align:right;flex:none">' + n + '/' + g.total + '</span></div>';
+        };
+
+        const rincian = g.siswa.map(function (s) {
+          const info = [];
+          if (s.tanpaData) {
+            info.push('<span style="color:#dc2626">Belum ada data absensi</span>');
+          } else {
+            if (s.aneh.length) info.push('<span style="color:#7c3aed">Bukan angka / minus: ' + escHtml_(s.aneh.join(", ")) + '</span>');
+            if (s.ekskulTanpaNama) info.push('<span style="color:#7c3aed">Nilai/keterangan ekskul terisi, nama ekskul kosong</span>');
+            if (s.kurang.length) info.push('<span style="color:#b45309">Belum: ' + escHtml_(s.kurang.join(", ")) + '</span>');
+          }
+          return '<li class="py-1 border-b border-gray-100"><b>' + escHtml_(s.nama) + '</b><br><span class="text-xs">' + info.join(" · ") + '</span></li>';
+        }).join("");
+
+        return '<div class="bg-white rounded-xl shadow border border-gray-100 p-4">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div><div class="font-bold">Kelas ' + escHtml_(g.kelas) + '</div><div class="text-xs text-gray-500">Absensi &amp; data rapor</div></div>' +
+            '<span class="text-xs px-2 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">' + g.total + ' siswa</span>' +
+          '</div>' +
+          '<div class="mt-3 flex overflow-hidden rounded-full" style="height:12px;background:#e5e7eb">' +
+            seg(g.lengkap, KLG_WARNA.lengkap) + seg(g.sebagian, KLG_WARNA.sebagian) + seg(g.kosong, KLG_WARNA.kosong) + seg(g.janggal, KLG_WARNA.janggal) +
+          '</div>' +
+          '<div class="mt-1 text-sm"><b>' + g.lengkap + ' / ' + g.total + '</b> siswa lengkap (' + persen + '%)</div>' +
+          '<div class="mt-1 text-xs text-gray-600">' +
+            legenda(KLG_WARNA.lengkap, g.lengkap, "lengkap") + legenda(KLG_WARNA.sebagian, g.sebagian, "belum lengkap") +
+            legenda(KLG_WARNA.kosong, g.kosong, "belum diisi") + legenda(KLG_WARNA.janggal, g.janggal, "perlu diperiksa") +
+          '</div>' +
+          '<div class="mt-2">' + aspek("📅 Kehadiran", g.hadir) + aspek("📏 Tinggi &amp; berat", g.fisik) + '</div>' +
+          '<div class="mt-1 text-xs text-gray-600">⚽ Ekskul tercatat: ' + g.ekskul + ' siswa' +
+            (g.ekskulBelum ? ' · <span style="color:#b45309">' + g.ekskulBelum + ' belum lengkap nilai/keterangan</span>' : '') + '</div>' +
+          (g.siswa.length
+            ? '<details class="mt-2"><summary class="text-sm cursor-pointer text-blue-700">Lihat ' + g.siswa.length + ' siswa yang perlu dicek</summary>' +
+              '<ul class="mt-1 text-sm" style="max-height:220px;overflow:auto">' + rincian + '</ul></details>'
+            : '') +
+          '<button type="button" onclick="klgBukaAbsensi(\'' + escJsAttr_(g.kelas) + '\')" class="mt-3 text-sm text-blue-700 hover:underline">Buka di tab Absensi →</button>' +
+        '</div>';
+      }).join("");
+    }
+
+    function klgBukaAbsensi(kelas) {
+      const k = document.getElementById("filterKelasAbsensi");
+      if (k) k.value = kelas;
+      showTab("absensi");
     }
 
     // loncat ke tab Nilai dengan kelas + mapel terpilih
