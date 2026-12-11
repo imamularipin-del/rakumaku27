@@ -26,7 +26,7 @@
   // Fungsi yang di server memeriksa identitas: ID pengguna dikirim sebagai argumen PERTAMA.
   // (Server menghitung peran, kelas, dan mapel sendiri dari sheet Users; kiriman browser tidak dipercaya.)
   var BUTUH_ID = {
-    getAllSiswa: 1, addSiswa: 1, updateSiswa: 1, deleteSiswa: 1, processUploadSiswa: 1,
+    getAllSiswa: 1, addSiswa: 1, updateSiswa: 1, deleteSiswa: 1, processUploadSiswa: 1, uploadFotoSiswa: 1,
     tambahMapel: 1, hapusMapel: 1, clearIsiMapel: 1, syncDataSiswaToMapel: 1, processUploadData: 1,
     saveBatchNilai: 1, saveOrUpdateData: 1, getSiswaByKelas: 1, exportExcel: 1,
     getRaporSiswa: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1,
@@ -1433,6 +1433,15 @@
 
         </button>
 
+        <!-- FOTO MASSAL -->
+        <input type="file" id="fotoMassal" accept="image/jpeg,image/png,image/webp" multiple class="hidden" onchange="unggahFotoMassal(this.files)">
+        <button
+          onclick="document.getElementById('fotoMassal').click()"
+          title="Pilih banyak foto sekaligus. Nama file harus NIS, contoh 262701010.jpg"
+          class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 flex-1 md:flex-none">
+          📷 Foto Massal
+        </button>
+
         <!-- TAMBAH -->
         <button
           onclick="tambahSiswaForm()"
@@ -1820,6 +1829,21 @@
         <input id="s_wali" placeholder="Nama Wali" class="border p-2 rounded">
         <input id="s_kerja_wali" placeholder="Pekerjaan Wali" class="border p-2 rounded">
         <input id="s_alamat_wali" placeholder="Alamat Wali" class="border p-2 rounded">
+
+        <div class="md:col-span-2 border rounded p-3 bg-gray-50">
+          <div class="text-sm font-semibold mb-2">📷 Pas Foto Siswa (3x4)</div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <div style="width:60px;height:80px" class="border bg-white flex items-center justify-center text-xs text-gray-400 overflow-hidden">
+              <img id="s_fotoPv" style="display:none;width:100%;height:100%;object-fit:cover">
+              <span id="s_fotoKosong">Belum ada</span>
+            </div>
+            <div class="flex-1 min-w-[200px]">
+              <input id="s_fotoFile" type="file" accept="image/jpeg,image/png,image/webp" class="text-sm w-full">
+              <button type="button" id="s_fotoBtn" onclick="unggahFotoSiswa()" class="bg-blue-600 text-white px-3 py-1 rounded mt-2 text-sm">⬆️ Unggah Foto</button>
+              <div id="s_fotoInfo" class="text-xs text-gray-500 mt-1">Foto dikecilkan otomatis, disimpan di Google Drive, dan link-nya tersimpan sendiri di kolom Foto.</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="flex justify-end gap-2 mt-4">
@@ -7398,6 +7422,7 @@ function editSiswa(nis) {
         document.getElementById("s_wali").value = s["Nama Wali"] || "";
         document.getElementById("s_kerja_wali").value = s["Pekerjaan Wali"] || "";
         document.getElementById("s_alamat_wali").value = s["Alamat Wali"] || "";
+        fotoSiswaSet_(s["Foto"] || "", true);
 
         // 🔒 KUNCI NIS
         document.getElementById("s_nis").disabled = true;
@@ -7516,6 +7541,92 @@ function simpanEditSiswa() {
   }
 }
 
+/* ================= FOTO SISWA: unggah dari sistem ================= */
+function fotoSiswaSet_(url, boleh) {
+  var img = document.getElementById("s_fotoPv"), kosong = document.getElementById("s_fotoKosong");
+  var u = url ? kelLogo(url) : "";
+  if (u) { img.src = u; img.style.display = "block"; kosong.style.display = "none"; }
+  else { img.removeAttribute("src"); img.style.display = "none"; kosong.style.display = "block"; }
+  document.getElementById("s_fotoFile").value = "";
+  document.getElementById("s_fotoFile").disabled = !boleh;
+  document.getElementById("s_fotoBtn").disabled = !boleh;
+  document.getElementById("s_fotoInfo").textContent = boleh
+    ? "Foto dikecilkan otomatis, disimpan di Google Drive, dan link-nya tersimpan sendiri di kolom Foto."
+    : "Simpan data siswa baru dulu, lalu buka Edit untuk mengunggah foto (atau pakai tombol Foto Massal).";
+}
+
+/* kecilkan di browser: tinggi maks 800px, JPEG 0.85 (±100-200 KB) */
+function fotoKecilkan_(file) {
+  return new Promise(function (resolve, reject) {
+    var fr = new FileReader();
+    fr.onerror = function () { reject(new Error("Gagal membaca file.")); };
+    fr.onload = function () {
+      var im = new Image();
+      im.onerror = function () { reject(new Error("File bukan gambar yang valid.")); };
+      im.onload = function () {
+        var maxH = 800, sc = Math.min(1, maxH / Math.max(im.height, 1));
+        var c = document.createElement("canvas");
+        c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+        var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(im, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.85).split(",")[1]);
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+function fotoKirim_(nis, file) {
+  return fotoKecilkan_(file).then(function (b64) {
+    return new Promise(function (resolve, reject) {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)
+        .uploadFotoSiswa(nis, b64, "image/jpeg");
+    });
+  });
+}
+
+function unggahFotoSiswa() {
+  var nis = document.getElementById("s_nis").value.trim();
+  var f = document.getElementById("s_fotoFile").files[0];
+  if (!nis) { notifWarning("NIS tidak valid!"); return; }
+  if (!f) { notifWarning("Pilih file foto dulu."); return; }
+  notifLoading("Mengunggah foto...");
+  fotoKirim_(nis, f).then(function (r) {
+    closeLoading();
+    fotoSiswaSet_(r.url, true);
+    notifSukses("Foto tersimpan dan link sudah masuk ke sheet.");
+    loadDataSiswa();
+  }).catch(function (e) {
+    closeLoading();
+    notifError("Gagal unggah foto: " + (e.message || e));
+  });
+}
+
+/* Foto massal: nama file = NIS (mis. 262701010.jpg). Diproses satu per satu agar aman dari batas waktu server. */
+async function unggahFotoMassal(files) {
+  files = Array.prototype.slice.call(files || []);
+  document.getElementById("fotoMassal").value = "";
+  if (!files.length) return;
+  var ada = {}; (allSiswa || []).forEach(function (s) { ada[String(s.NIS).trim()] = true; });
+  var ok = 0, gagal = [];
+  for (var i = 0; i < files.length; i++) {
+    var nis = files[i].name.replace(/\.[^.]+$/, "").trim();
+    notifLoading("Mengunggah " + (i + 1) + " / " + files.length + " ...");
+    if (!ada[nis]) { gagal.push(files[i].name + " (NIS tidak ada di Data Siswa)"); continue; }
+    try { await fotoKirim_(nis, files[i]); ok++; }
+    catch (e) { gagal.push(files[i].name + " (" + (e.message || e) + ")"); }
+  }
+  closeLoading();
+  loadDataSiswa();
+  Swal.fire({
+    icon: gagal.length ? "warning" : "success",
+    title: ok + " foto berhasil" + (gagal.length ? ", " + gagal.length + " gagal" : ""),
+    html: gagal.length ? '<div style="text-align:left;font-size:13px;max-height:200px;overflow:auto">' +
+      gagal.map(function (x) { return "• " + kelEsc(x); }).join("<br>") + "</div>" : ""
+  });
+}
+
 function closeModalSiswa() {
   const modal = document.getElementById("modalSiswa");
   modal.classList.add("hidden");
@@ -7531,6 +7642,7 @@ function tambahSiswaForm() {
 
   // aktifkan NIS (karena tambah)
   document.getElementById("s_nis").disabled = false;
+  fotoSiswaSet_("", false);
 
   // ubah judul
   document.querySelector("#modalSiswa h2").textContent = "➕ Tambah Data Siswa";
