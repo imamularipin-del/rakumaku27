@@ -1653,6 +1653,15 @@
           <label class="text-sm text-gray-600">Watermark (opsional, mis. logo Tut Wuri Handayani)</label>
           <input id="kel_logoWm" oninput="kelPreviewLogo()" class="border p-2 rounded w-full">
           <img id="kel_pvWm" style="display:none;height:48px" class="mt-1 border rounded">
+          <div class="flex gap-3 mt-2">
+            <label class="text-xs text-gray-600">Ukuran (mm, 20-200)
+              <input id="kel_wmUkuran" type="number" min="20" max="200" value="120" class="border p-1 rounded w-24 block">
+            </label>
+            <label class="text-xs text-gray-600">Transparansi (% pekat, 1-50)
+              <input id="kel_wmOpacity" type="number" min="1" max="50" value="7" class="border p-1 rounded w-24 block">
+            </label>
+          </div>
+          <div class="text-xs text-gray-500 mt-1">Watermark otomatis tampil seragam di semua halaman: cover, identitas, dan halaman rapor nilai.</div>
         </div>
         <div>
           <label class="text-sm text-gray-600">Tanda tangan Kepala Sekolah (opsional, PNG transparan)</label>
@@ -4657,7 +4666,7 @@ const CSS_RAPOR_ = `
             tfoot {
               display:table-footer-group;
             }
-            .table-nilai th { background:#f2f2f2; text-align:center; }
+            .table-nilai th { background:rgba(242,242,242,.55); text-align:center; }
             .table-nilai thead { display:table-header-group; }
             .judul-bagian { margin-top:14px; font-weight:bold; font-size:12px; page-break-after:avoid; break-after:avoid; }
             .identitas table { width:100%; border-collapse:collapse; margin-bottom:15px; }
@@ -4673,7 +4682,7 @@ var KEL_DEF = {
   aktif: false,
   kelas: [],
   cover: true, identSekolah: true, biodata: true,
-  logoDinas: "", logoSekolah: "", logoWatermark: "",
+  logoDinas: "", logoSekolah: "", logoWatermark: "", wmUkuran: 120, wmOpacity: 7,
   jenjang: "SEKOLAH DASAR", singkatan: "( SD )",
   kementerian: "KEMENTERIAN PENDIDIKAN DASAR DAN MENENGAH\nREPUBLIK INDONESIA",
   npsn: "", nss: "", desa: "", website: "", email: "",
@@ -4782,12 +4791,24 @@ function kelMuatIdent(cb) {
   } catch (e) { cb({}); }
 }
 
+/* WATERMARK SERAGAM: satu elemen position:fixed yang otomatis diulang browser di SETIAP halaman cetak,
+   baik halaman kelengkapan (cover/identitas) maupun halaman rapor nilai (berapa pun jumlah halamannya). */
+function kelWatermarkHtml() {
+  var cfg = kelCfg || KEL_DEF;
+  var u = kelLogo(cfg.logoWatermark);
+  if (!u) return "";
+  var mm = parseFloat(cfg.wmUkuran); if (!(mm >= 20 && mm <= 200)) mm = 120;
+  var op = parseFloat(cfg.wmOpacity); if (!(op >= 1 && op <= 50)) op = 7;
+  return '<style>.wm-tetap{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);' +
+    'width:' + mm + 'mm;max-width:100%;max-height:100%;object-fit:contain;opacity:' + (op / 100) + ';z-index:-1;pointer-events:none;}</style>' +
+    '<img class="wm-tetap" src="' + kelEsc(u) + '">';
+}
+
 function kelCss() {
   return '<style>' +
     '.kpage{page-break-after:always;position:relative;height:248mm;overflow:hidden;font-family:"Times New Roman",serif;color:#000;font-size:13px;}' +
     '.kpage *{box-sizing:border-box;}' +
-    '.kwm{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:120mm;opacity:.07;z-index:0;}' +
-    '.kin{position:relative;z-index:1;}' +
+        '.kin{position:relative;z-index:1;}' +
     '.kcover{text-align:center;}' +
     '.kcover .kd{height:34mm;margin-top:6mm;}' +
     '.kcover .kt1{font-size:22px;font-weight:bold;margin-top:14mm;letter-spacing:1px;}' +
@@ -4816,8 +4837,7 @@ function kelHalaman(row, ident, cfg) {
   var nis = kelPick(row, ["NIS"]);
   var nisn = kelPick(row, ["NISN"]);
   var imgDinas = kelLogo(cfg.logoDinas), imgSek = kelLogo(cfg.logoSekolah || ident["Logo Sekolah"]);
-  var wm = kelLogo(cfg.logoWatermark);
-  var wmTag = wm ? '<img class="kwm" src="' + kelEsc(wm) + '">' : "";
+  var wmTag = ""; // watermark kini satu elemen tetap per dokumen (lihat kelWatermarkHtml), bukan per halaman
   var td = function (v) { return v ? kelEsc(v) : ""; };
 
   /* ---- 1. COVER ---- */
@@ -4926,7 +4946,7 @@ function kelBuka(rows, ident) {
   var cfg = Object.assign({}, kelCfg, { cover: kelCfg.cover, identSekolah: kelCfg.identSekolah, biodata: kelCfg.biodata });
   var body = rows.map(function (r) { return kelHalaman(r, ident, cfg); }).join("");
   w.document.write('<html><head><title>Kelengkapan Rapor</title><style>@page{size:A4;margin:20mm}body{margin:0}</style>' +
-    kelCss() + '</head><body>' + body +
+    kelCss() + '</head><body>' + kelWatermarkHtml() + body +
     '<script>window.onload=function(){window.print();};<\/script></body></html>');
   w.document.close();
 }
@@ -4974,6 +4994,7 @@ function kelIsiForm() {
   var set = function (id, v) { var e = document.getElementById(id); if (e) e.value = v || ""; };
   Object.keys(KEL_TEXT_IDS).forEach(function (k) { set(KEL_TEXT_IDS[k], kelCfg[k]); });
   var ck = function (id, v) { var e = document.getElementById(id); if (e) e.checked = !!v; };
+  set("kel_wmUkuran", kelCfg.wmUkuran || 120); set("kel_wmOpacity", kelCfg.wmOpacity || 7);
   ck("kel_aktif", kelCfg.aktif); ck("kel_cover", kelCfg.cover);
   ck("kel_identSekolah", kelCfg.identSekolah); ck("kel_biodata", kelCfg.biodata);
   kelPreviewLogo();
@@ -4997,6 +5018,8 @@ function kelAmbilForm() {
     var v = get(KEL_TEXT_IDS[k]);
     kelCfg[k] = (k === "kementerian") ? (document.getElementById("kel_kementerian").value || "").trim() : v;
   });
+  kelCfg.wmUkuran = parseFloat(get("kel_wmUkuran")) || 120;
+  kelCfg.wmOpacity = parseFloat(get("kel_wmOpacity")) || 7;
   kelCfg.aktif = chk("kel_aktif"); kelCfg.cover = chk("kel_cover");
   kelCfg.identSekolah = chk("kel_identSekolah"); kelCfg.biodata = chk("kel_biodata");
   var box = document.getElementById("kel_kelasBox");
@@ -5070,7 +5093,7 @@ function kelPrasiap() { try { kelSiapkan(function () {}); } catch (e) {} }
 // Bungkus isi rapor menjadi satu dokumen HTML siap cetak / simpan PDF
 function dokumenRapor_(judul, bodyHtml) {
   const aman = String(judul).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return `<html><head><meta charset="utf-8"><title>${aman}</title><style>${CSS_RAPOR_}</style></head><body>${bodyHtml}<script>window.onload = function() { window.print(); };<\/script></body></html>`;
+  return `<html><head><meta charset="utf-8"><title>${aman}</title><style>${CSS_RAPOR_}</style></head><body>${kelWatermarkHtml()}${bodyHtml}<script>window.onload = function() { window.print(); };<\/script></body></html>`;
 }
 
 function cetakRapor(nis) {
