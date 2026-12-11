@@ -3400,17 +3400,13 @@ function unggahAbsensi() {
           ?.classList.remove("hidden");
 
         // =========================
-        // MAPEL TANPA ABSENSI
+        // ABSENSI & KOKURIKULER: khusus GURU KELAS
+        // (kolom Mapel di sheet Users kosong / "semua"). Guru mapel tidak melihat kedua menu ini.
         // =========================
-        const mapelTanpaAbsensi = [
-          "pjok",
-          "padbp"
-        ];
+        const mapelNorm = mapel.trim();
+        const guruKelas = mapelNorm === "" || mapelNorm === "semua";
 
-        // =========================
-        // ABSENSI
-        // =========================
-        if (!mapelTanpaAbsensi.includes(mapel)) {
+        if (guruKelas) {
 
           document.getElementById("tabAbsensi")
             ?.classList.remove("hidden");
@@ -7700,7 +7696,7 @@ function tampilPopupKelengkapan_(r) {
   if (!r || !r.nilai) return;
   if (document.getElementById("app").classList.contains("hidden")) return;   // sudah logout
 
-  var adaAbsensi = !document.getElementById("tabAbsensi")?.classList.contains("hidden") && !!r.absensi;
+  var adaAbsensi = r.guruKelas !== false && !document.getElementById("tabAbsensi")?.classList.contains("hidden") && !!r.absensi;
   var n = r.nilai, a = adaAbsensi ? r.absensi : null;
 
   var total = n.total + (a ? a.total : 0);
@@ -7716,8 +7712,9 @@ function tampilPopupKelengkapan_(r) {
     Swal.fire({
       icon: "success",
       title: "Data sudah lengkap 100%",
-      html: '<div style="font-size:14px">Seluruh data nilai' + (a ? ' dan absensi' : '') +
-        ' Anda sudah terisi.<br><b>Rapor siap untuk dicetak.</b></div>',
+      html: '<div style="font-size:14px">' +
+        (a ? 'Seluruh data nilai dan absensi kelas Anda sudah terisi.<br><b>Rapor siap untuk dicetak.</b>'
+           : 'Seluruh nilai mapel Anda sudah terisi.<br><b>Bagian Anda siap untuk cetak rapor.</b>') + '</div>',
       confirmButtonText: "Oke",
       confirmButtonColor: "#16a34a"
     });
