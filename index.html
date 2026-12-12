@@ -29,7 +29,7 @@
     getAllSiswa: 1, addSiswa: 1, updateSiswa: 1, deleteSiswa: 1, processUploadSiswa: 1, uploadFotoSiswa: 1,
     tambahMapel: 1, hapusMapel: 1, clearIsiMapel: 1, syncDataSiswaToMapel: 1, processUploadData: 1,
     saveBatchNilai: 1, saveOrUpdateData: 1, getSiswaByKelas: 1, exportExcel: 1,
-    getRaporSiswa: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1, getRingkasKelengkapanLogin: 1,
+    getRaporSiswa: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1, getRingkasKelengkapanLogin: 1, getBerandaStat: 1,
     getMapelPesananGuru: 1, getPesanMapel: 1,
     getAllUsers: 1, updateUser: 1, deleteUser: 1, saveAllUsers: 1,
     processUploadIdentitas: 1, updateIdentitasSekolah: 1, updateAppInfo: 1,
@@ -741,6 +741,89 @@
 
     <!-- ===== BERANDA ===== -->
     <div id="berandaWrap">
+      <!-- ===== INFOGRAFIS BERANDA (gaya Dapodik) ===== -->
+      <section id="dashInfo" class="hidden" aria-label="Ringkasan data sekolah">
+        <style>
+          #dashInfo { margin-bottom: 18px; }
+          #dashInfo .dash-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+          #dashInfo .dash-head h2 { margin: 0; padding-left: 10px; border-left: 4px solid var(--blue); font-size: 19px; font-weight: 600; color: var(--ink); }
+          #dashInfo .dash-meta { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+          #dashInfo .dash-meta button { background: #fff; border: 1px solid var(--line); border-radius: 3px; padding: 4px 10px; font-size: 13px; color: var(--ink); cursor: pointer; }
+          #dashInfo .dash-meta button:hover { background: var(--blue-l); }
+
+          #dashInfo .dash-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 16px; }
+          #dashInfo .dash-card { position: relative; overflow: hidden; border-radius: 6px; padding: 14px 16px 12px; min-height: 98px; color: #fff; box-shadow: 0 2px 4px rgba(20, 40, 60, .18); }
+          #dashInfo .dash-card .lbl { font-size: 14px; opacity: .95; }
+          #dashInfo .dash-card .num { margin-top: 6px; font-size: 34px; line-height: 1.1; font-weight: 700; }
+          #dashInfo .dash-card .sub { margin-top: 2px; font-size: 12px; opacity: .9; }
+          #dashInfo .dash-card svg { position: absolute; right: 12px; bottom: 10px; width: 46px; height: 46px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
+          #dashInfo .c1 { background: linear-gradient(135deg, #7a86ee, #5a67d8); }
+          #dashInfo .c2 { background: linear-gradient(135deg, #3fd0e6, #26aed6); }
+          #dashInfo .c3 { background: linear-gradient(135deg, #f59a4a, #ea6b3a); }
+          #dashInfo .c4 { background: linear-gradient(135deg, #52cc90, #32b07a); }
+          #dashInfo .c5 { background: linear-gradient(135deg, #f06aae, #d84fb0); }
+
+          #dashInfo .dash-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
+          @media (min-width: 1024px) { #dashInfo .dash-grid { grid-template-columns: 1.15fr 1fr; } }
+          #dashInfo .dash-panel { background: #fff; border-top: 3px solid var(--blue); border-radius: 3px; box-shadow: 0 1px 2px rgba(20, 40, 60, .14); padding: 14px 16px 16px; min-width: 0; }
+          #dashInfo .dash-panel h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; color: var(--ink); }
+          #dashInfo .dash-scroll { overflow-x: auto; }
+          #dashInfo table.dash-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+          #dashInfo .dash-tbl th { background: var(--blue-l); color: var(--ink); font-weight: 600; text-align: left; padding: 7px 10px; border: 1px solid var(--line); white-space: nowrap; }
+          #dashInfo .dash-tbl td { padding: 6px 10px; border: 1px solid var(--line); }
+          #dashInfo .dash-tbl tbody tr:nth-child(even) { background: #f6f9fc; }
+          #dashInfo .dash-tbl .n { text-align: right; font-variant-numeric: tabular-nums; }
+          #dashInfo .dash-tbl tfoot td { font-weight: 700; background: #eaf1f8; }
+          #dashInfo .pbar { height: 8px; min-width: 90px; background: #e3e9ef; border-radius: 9999px; overflow: hidden; }
+          #dashInfo .pbar > i { display: block; height: 100%; border-radius: 9999px; }
+          #dashInfo .chip { display: inline-block; padding: 1px 9px; border-radius: 9999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+          #dashInfo .ok { background: #dcfce7; color: #166534; }
+          #dashInfo .mid { background: #fef3c7; color: #92400e; }
+          #dashInfo .bad { background: #fee2e2; color: #991b1b; }
+          #dashInfo .gry { background: #e5e7eb; color: #374151; }
+
+          #dashInfo .dash-donut-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px; margin-bottom: 12px; }
+          #dashInfo .dash-donut { position: relative; width: 170px; height: 170px; }
+          #dashInfo .dash-donut-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+          #dashInfo .dash-donut-c b { font-size: 26px; line-height: 1; color: var(--ink); }
+          #dashInfo .dash-donut-c span { font-size: 12px; color: var(--muted); margin-top: 3px; }
+          #dashInfo .lg { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 4px 0; }
+          #dashInfo .lg i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+          #dashInfo .brow { margin: 9px 0 0; font-size: 14px; }
+          #dashInfo .brow .t { display: flex; justify-content: space-between; margin-bottom: 3px; color: var(--ink); }
+          #dashInfo .brow .t span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+          #dashInfo .dash-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 14px; }
+        </style>
+
+        <div class="dash-head">
+          <h2>Ringkasan Data <span id="dashSmt" style="font-weight:400;color:var(--muted);font-size:15px"></span></h2>
+          <div class="dash-meta"><span id="dashWaktu">Memuat data…</span><button type="button" onclick="muatBerandaInfografis_(true)">⟳ Muat ulang</button></div>
+        </div>
+
+        <div id="dashCards" class="dash-cards"></div>
+
+        <div class="dash-grid">
+          <div class="dash-panel">
+            <h3>Jumlah Peserta Didik per Rombel</h3>
+            <div id="dashRombel" class="dash-scroll"></div>
+          </div>
+          <div class="dash-panel">
+            <h3>Kelengkapan Data</h3>
+            <div class="dash-donut-wrap">
+              <div class="dash-donut"><canvas id="dashDonut"></canvas><div class="dash-donut-c" id="dashDonutC"></div></div>
+              <div id="dashLegend"></div>
+            </div>
+            <div id="dashBars"></div>
+          </div>
+        </div>
+
+        <div class="dash-panel">
+          <h3>Kelengkapan Nilai per Mata Pelajaran</h3>
+          <div id="dashMapel" class="dash-scroll"></div>
+        </div>
+      </section>
+      <!-- ===== /INFOGRAFIS BERANDA ===== -->
+
       <div class="box profile">
         <h2 class="box-title">Profil Sekolah</h2>
         <dl class="kv">
@@ -7762,6 +7845,131 @@ function tampilPopupKelengkapan_(r) {
   });
 }
 
+/* ================= INFOGRAFIS BERANDA (gaya Dapodik) =================
+   Diisi dari getBerandaStat (satu panggilan, di-cache server 5 menit).
+   Hanya menambah tampilan di Beranda; tidak mengubah blok lain. */
+var _dashData = null, _dashAt = 0, _dashBusy = false, _dashChart = null;
+
+function muatBerandaInfografis_(paksa) {
+  var wrap = document.getElementById("dashInfo");
+  if (!wrap) return;
+  var role = (localStorage.getItem("roleUser") || "").toLowerCase();
+  if (!role || role === "siswa") { wrap.classList.add("hidden"); return; }
+  wrap.classList.remove("hidden");
+
+  if (!paksa && _dashData && Date.now() - _dashAt < 60000) { renderBerandaInfografis_(_dashData); return; }
+  if (_dashBusy) return;
+  _dashBusy = true;
+  document.getElementById("dashWaktu").textContent = "Memuat data…";
+  google.script.run
+    .withSuccessHandler(function (d) {
+      _dashBusy = false; _dashData = d; _dashAt = Date.now();
+      try { renderBerandaInfografis_(d); } catch (e) { console.log(e); }
+    })
+    .withFailureHandler(function (e) {
+      _dashBusy = false;
+      document.getElementById("dashWaktu").textContent = "Gagal memuat: " + ((e && e.message) || e);
+    })
+    .getBerandaStat(!!paksa);
+}
+
+function renderBerandaInfografis_(d) {
+  if (!d) return;
+  var E = escHtml_, S = d.siswa || {}, N = d.nilai, A = d.absensi;
+  var fmt = function (x) { return Number(x || 0).toLocaleString("id-ID"); };
+  var pct = function (a, b) { return b > 0 ? Math.floor(a / b * 100) : 0; };
+  var warna = function (p) { return p >= 100 ? "#22a559" : (p >= 50 ? "#f59e0b" : "#ef4444"); };
+
+  // judul & waktu
+  document.getElementById("dashSmt").textContent = d.semester ? "· Semester " + d.semester : "";
+  var w = d.waktu ? new Date(d.waktu) : null;
+  document.getElementById("dashWaktu").textContent = w && !isNaN(w)
+    ? "Diperbarui " + w.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
+
+  // ---- kartu atas ----
+  var ikon = {
+    siswa: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c3 0 5 2.2 5 5.8"/>',
+    kelas: '<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/>',
+    guru:  '<path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/>',
+    mapel: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2V5z"/><path d="M4 19a2 2 0 012-2h13"/>',
+    cek:   '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'
+  };
+  var kartu = function (cls, lbl, num, sub, ic) {
+    return '<div class="dash-card ' + cls + '"><div class="lbl">' + lbl + '</div><div class="num">' + num + '</div>' +
+      (sub ? '<div class="sub">' + sub + '</div>' : '') +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' + ic + '</svg></div>';
+  };
+  var pNilai = N ? pct(N.lengkap, N.total) : 0;
+  document.getElementById("dashCards").innerHTML =
+    kartu("c1", "Jumlah Peserta Didik", fmt(S.total), "L " + fmt(S.L) + " · P " + fmt(S.P), ikon.siswa) +
+    kartu("c2", "Jumlah Rombel", fmt((S.perKelas || []).length), "", ikon.kelas) +
+    kartu("c3", "Jumlah Guru", fmt(d.guru), "", ikon.guru) +
+    kartu("c4", "Mata Pelajaran", fmt((d.mapel || []).length), "", ikon.mapel) +
+    kartu("c5", "Kelengkapan Nilai", N && N.total ? pNilai + "%" : "-", N ? fmt(N.lengkap) + " dari " + fmt(N.total) + " data" : "", ikon.cek);
+
+  // ---- tabel peserta didik per rombel ----
+  var pk = S.perKelas || [];
+  document.getElementById("dashRombel").innerHTML = pk.length
+    ? '<table class="dash-tbl"><thead><tr><th>No</th><th>Rombel</th><th class="n">L</th><th class="n">P</th><th class="n">Jml</th></tr></thead><tbody>' +
+      pk.map(function (k, i) {
+        return '<tr><td>' + (i + 1) + '</td><td>' + E(k.kelas) + '</td><td class="n">' + k.L + '</td><td class="n">' + k.P + '</td><td class="n">' + k.jml + '</td></tr>';
+      }).join("") +
+      '</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">' + S.L + '</td><td class="n">' + S.P + '</td><td class="n">' + S.total + '</td></tr></tfoot></table>'
+    : '<div class="dash-empty">Belum ada data siswa.</div>';
+
+  // ---- donat kelengkapan nilai ----
+  var seri = N ? [
+    ["Lengkap", N.lengkap, "#22a559"],
+    ["Sebagian", N.sebagian, "#f59e0b"],
+    ["Belum diisi", N.kosong, "#ef4444"],
+    ["Janggal", N.janggal, "#8b5cf6"]
+  ].filter(function (x) { return x[1] > 0; }) : [];
+  var tengah = document.getElementById("dashDonutC");
+  if (_dashChart) { _dashChart.destroy(); _dashChart = null; }
+  if (N && N.total > 0 && typeof Chart !== "undefined") {
+    _dashChart = new Chart(document.getElementById("dashDonut"), {
+      type: "doughnut",
+      data: { labels: seri.map(function (x) { return x[0]; }),
+              datasets: [{ data: seri.map(function (x) { return x[1]; }), backgroundColor: seri.map(function (x) { return x[2]; }), borderWidth: 2, borderColor: "#fff" }] },
+      options: { cutout: "68%", maintainAspectRatio: false, plugins: { legend: { display: false } }, animation: { duration: 400 } }
+    });
+    tengah.innerHTML = '<b>' + pNilai + '%</b><span>nilai lengkap</span>';
+  } else {
+    tengah.innerHTML = '<span>Belum ada<br>data nilai</span>';
+  }
+  document.getElementById("dashLegend").innerHTML = seri.map(function (x) {
+    return '<div class="lg"><i style="background:' + x[2] + '"></i>' + x[0] + ' <b>' + fmt(x[1]) + '</b></div>';
+  }).join("");
+
+  // ---- batang kelengkapan ----
+  var bar = function (lbl, a, b) {
+    var p = pct(a, b);
+    return '<div class="brow"><div class="t"><span>' + lbl + '</span><span>' + fmt(a) + ' / ' + fmt(b) + ' (' + p + '%)</span></div>' +
+      '<div class="pbar"><i style="width:' + p + '%;background:' + warna(p) + '"></i></div></div>';
+  };
+  var baris = "";
+  if (N) baris += bar("Nilai mata pelajaran", N.lengkap, N.total);
+  if (A) baris += bar("Absensi &amp; data periodik", A.lengkap, A.total);
+  baris += bar("Pas foto siswa", S.punyaFoto, S.total);
+  baris += bar("NISN terisi", S.punyaNISN, S.total);
+  document.getElementById("dashBars").innerHTML = baris;
+
+  // ---- tabel nilai per mapel ----
+  var mp = d.mapel || [];
+  document.getElementById("dashMapel").innerHTML = mp.length
+    ? '<table class="dash-tbl"><thead><tr><th>No</th><th>Mata Pelajaran</th><th class="n">Kelas</th><th class="n">Lengkap</th><th class="n">Total</th><th style="min-width:140px">Kelengkapan</th><th>Status</th></tr></thead><tbody>' +
+      mp.map(function (m, i) {
+        var p = pct(m.lengkap, m.total), chip;
+        if (m.tpKosong > 0) chip = '<span class="chip bad">TP belum dibuat</span>';
+        else if (m.total > 0 && m.lengkap === m.total) chip = '<span class="chip ok">Lengkap</span>';
+        else if (m.lengkap === 0) chip = '<span class="chip gry">Belum diisi</span>';
+        else chip = '<span class="chip mid">Sebagian</span>';
+        return '<tr><td>' + (i + 1) + '</td><td>' + E(m.mapel) + '</td><td class="n">' + m.kelas + '</td><td class="n">' + fmt(m.lengkap) +
+          '</td><td class="n">' + fmt(m.total) + '</td><td><div class="pbar"><i style="width:' + p + '%;background:' + warna(p) + '"></i></div></td><td>' + chip + '</td></tr>';
+      }).join("") + '</tbody></table>'
+    : '<div class="dash-empty">Belum ada data nilai untuk mata pelajaran Anda.</div>';
+}
+
 function closeModalSiswa() {
   const modal = document.getElementById("modalSiswa");
   modal.classList.add("hidden");
@@ -9699,6 +9907,7 @@ window.addEventListener('load', function() {
         body.setAttribute("data-tab", "beranda");
         // grafik dibuat ulang saat kontainernya terlihat agar ukurannya benar
         if (typeof setupChartByRole === "function") setupChartByRole();
+        if (typeof muatBerandaInfografis_ === "function") muatBerandaInfografis_();
       } else {
         if (home) { home.classList.remove("bg-blue-600", "text-white"); home.classList.add("bg-gray-300"); }
         body.setAttribute("data-tab", tab);
