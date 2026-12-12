@@ -794,8 +794,7 @@
           #dashInfo .brow .t span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
           #dashInfo .dash-profile { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-bottom: 16px; padding: 16px 20px; }
           #dashInfo .pf-logos { display: flex; align-items: center; justify-content: center; gap: 14px; padding-right: 20px; border-right: 1px solid var(--line); min-width: 150px; flex: 0 0 auto; }
-          #dashInfo .pf-logos img { max-height: 96px; max-width: 150px; width: auto; object-fit: contain; }
-          #dashInfo #pfLogoSekolah { max-height: 84px; }
+          #dashInfo .pf-logos img { max-height: 110px; max-width: 170px; width: auto; object-fit: contain; }
           #dashInfo .pf-body { flex: 1 1 360px; min-width: 0; }
           #dashInfo .pf-body .box-title { margin: 0; font-size: 20px; }
           #dashInfo .pf-sub { margin: 2px 0 10px; font-size: 13px; color: var(--muted); }
@@ -819,8 +818,9 @@
 
         <div class="box profile dash-profile" id="profilSekolahBox">
           <div class="pf-logos">
-            <img id="pfLogoRaku" src="https://lh3.googleusercontent.com/d/1MyYOtRU-naSBytLxLDgfSw8uBGU7WuRP" alt="Logo Rakumaku" onerror="this.style.display='none'">
-            <img id="pfLogoSekolah" alt="Logo Sekolah" style="display:none" onerror="this.style.display='none'">
+            <img id="pfLogoRaku" src="/logoRakumaku.png" alt="Logo Rakumaku"
+                 data-fb="https://rakumaku27.imamularipin.workers.dev/logoRakumaku.png|https://lh3.googleusercontent.com/d/1MyYOtRU-naSBytLxLDgfSw8uBGU7WuRP"
+                 onerror="var f=(this.dataset.fb||'').split('|').filter(Boolean);if(f.length){this.dataset.fb=f.slice(1).join('|');this.src=f[0];}else{this.style.display='none';}">
           </div>
           <div class="pf-body">
             <h2 class="box-title" id="pfNama">Profil Sekolah</h2>
@@ -8008,7 +8008,7 @@ function renderBerandaInfografis_(d) {
     : '<div class="dash-empty">Belum ada data nilai untuk mata pelajaran Anda.</div>';
 }
 
-/* Profil Sekolah di Beranda: semua isian diambil dari sheet IDENTITAS */
+/* Profil Sekolah di Beranda: semua isian diambil dari sheet IDENTITAS; logo = Rakumaku (/logoRakumaku.png) */
 function renderProfilSekolah_(d) {
   if (!d) return;
   var set = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = (v === undefined || v === null || String(v).trim() === "") ? "-" : String(v); };
@@ -8024,12 +8024,6 @@ function renderProfilSekolah_(d) {
   set("pfTtd", d["Titimangsa"]);
   var sub = document.getElementById("pfSub");
   if (sub) sub.textContent = "Aplikasi Rakumaku · Rapor Kurikulum Merdeka Kuningan";
-  var img = document.getElementById("pfLogoSekolah");
-  if (img) {
-    var u = (typeof kelLogo === "function") ? kelLogo(d["Logo Sekolah"]) : "";
-    if (u) { img.onerror = function () { img.style.display = "none"; }; img.src = u; img.style.display = ""; }
-    else { img.style.display = "none"; }
-  }
 }
 
 function closeModalSiswa() {
