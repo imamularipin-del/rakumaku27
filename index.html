@@ -792,6 +792,21 @@
           #dashInfo .brow { margin: 9px 0 0; font-size: 14px; }
           #dashInfo .brow .t { display: flex; justify-content: space-between; margin-bottom: 3px; color: var(--ink); }
           #dashInfo .brow .t span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+          #dashInfo .dash-profile { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-bottom: 16px; padding: 16px 20px; }
+          #dashInfo .pf-logos { display: flex; align-items: center; justify-content: center; gap: 14px; padding-right: 20px; border-right: 1px solid var(--line); min-width: 150px; flex: 0 0 auto; }
+          #dashInfo .pf-logos img { max-height: 96px; max-width: 150px; width: auto; object-fit: contain; }
+          #dashInfo #pfLogoSekolah { max-height: 84px; }
+          #dashInfo .pf-body { flex: 1 1 360px; min-width: 0; }
+          #dashInfo .pf-body .box-title { margin: 0; font-size: 20px; }
+          #dashInfo .pf-sub { margin: 2px 0 10px; font-size: 13px; color: var(--muted); }
+          #dashInfo .pf-cols { display: grid; grid-template-columns: 1fr; gap: 6px 28px; }
+          @media (min-width: 900px) { #dashInfo .pf-cols { grid-template-columns: 1.2fr 1fr; } }
+          #dashInfo .pf-cols .kv { font-size: 14px; gap: 5px 14px; grid-template-columns: minmax(92px, max-content) 1fr; }
+          @media (max-width: 640px) {
+            #dashInfo .pf-logos { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 12px; width: 100%; }
+          }
+          /* siswa: hanya profil sekolah, tanpa statistik */
+          #dashInfo.dash-siswa .dash-head, #dashInfo.dash-siswa .dash-cards, #dashInfo.dash-siswa .dash-grid, #dashInfo.dash-siswa #dashMapelPanel { display: none; }
           #dashInfo .dash-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 14px; }
         </style>
 
@@ -801,6 +816,36 @@
         </div>
 
         <div id="dashCards" class="dash-cards"></div>
+
+        <div class="box profile dash-profile" id="profilSekolahBox">
+          <div class="pf-logos">
+            <img id="pfLogoRaku" src="https://lh3.googleusercontent.com/d/1MyYOtRU-naSBytLxLDgfSw8uBGU7WuRP" alt="Logo Rakumaku" onerror="this.style.display='none'">
+            <img id="pfLogoSekolah" alt="Logo Sekolah" style="display:none" onerror="this.style.display='none'">
+          </div>
+          <div class="pf-body">
+            <h2 class="box-title" id="pfNama">Profil Sekolah</h2>
+            <div class="pf-sub" id="pfSub">Aplikasi Rakumaku · Rapor Kurikulum Merdeka Kuningan</div>
+            <div class="pf-cols">
+              <dl class="kv">
+                <dt>Alamat</dt><dd id="alamatSekolah">Alamat Sekolah</dd>
+                <dt>Kecamatan</dt><dd id="pfKec">-</dd>
+                <dt>Kab/Kota</dt><dd id="pfKab">-</dd>
+                <dt>Provinsi</dt><dd id="pfProv">-</dd>
+                <dt>Kode pos</dt><dd id="pfPos">-</dd>
+                <dt>Telepon</dt><dd id="pfTelp">-</dd>
+                <dt>Email &amp; web</dt><dd id="emailSekolah">Email • Web</dd>
+              </dl>
+              <dl class="kv">
+                <dt>Kepala sekolah</dt><dd id="kepalaSekolah">-</dd>
+                <dt>NIP</dt><dd id="nipKepalaSekolah">-</dd>
+                <dt>Tahun ajaran</dt><dd id="pfTahun">-</dd>
+                <dt>Semester</dt><dd id="pfSmt">-</dd>
+                <dt>Kota rapor</dt><dd id="pfKota">-</dd>
+                <dt>Titimangsa</dt><dd id="pfTtd">-</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
 
         <div class="dash-grid">
           <div class="dash-panel">
@@ -817,22 +862,13 @@
           </div>
         </div>
 
-        <div class="dash-panel">
+        <div class="dash-panel" id="dashMapelPanel">
           <h3>Kelengkapan Nilai per Mata Pelajaran</h3>
           <div id="dashMapel" class="dash-scroll"></div>
         </div>
       </section>
       <!-- ===== /INFOGRAFIS BERANDA ===== -->
 
-      <div class="box profile">
-        <h2 class="box-title">Profil Sekolah</h2>
-        <dl class="kv">
-          <dt>Alamat</dt><dd id="alamatSekolah">Alamat Sekolah</dd>
-          <dt>Email &amp; web</dt><dd id="emailSekolah">Email • Web</dd>
-          <dt>Kepala sekolah</dt><dd id="kepalaSekolah">-</dd>
-          <dt>NIP</dt><dd id="nipKepalaSekolah">-</dd>
-        </dl>
-      </div>
 
 <div id="uploadContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4 mb-6 items-stretch">
 
@@ -3604,6 +3640,7 @@ function unggahAbsensi() {
       document.getElementById("nipKepalaSekolah").textContent = data["NIP Kepala Sekolah"] || "-";
       document.getElementById("tahunAjaran").textContent = data["Tahun Ajaran"] || "-";
       document.getElementById("semester").textContent = data["Semester"] || "-";
+      if (typeof renderProfilSekolah_ === "function") renderProfilSekolah_(data);
     }
 
     // 📌 Ambil Kelas
@@ -7854,8 +7891,9 @@ function muatBerandaInfografis_(paksa) {
   var wrap = document.getElementById("dashInfo");
   if (!wrap) return;
   var role = (localStorage.getItem("roleUser") || "").toLowerCase();
-  if (!role || role === "siswa") { wrap.classList.add("hidden"); return; }
   wrap.classList.remove("hidden");
+  wrap.classList.toggle("dash-siswa", !role || role === "siswa");   // siswa hanya melihat profil sekolah
+  if (!role || role === "siswa") return;
 
   if (!paksa && _dashData && Date.now() - _dashAt < 60000) { renderBerandaInfografis_(_dashData); return; }
   if (_dashBusy) return;
@@ -7968,6 +8006,30 @@ function renderBerandaInfografis_(d) {
           '</td><td class="n">' + fmt(m.total) + '</td><td><div class="pbar"><i style="width:' + p + '%;background:' + warna(p) + '"></i></div></td><td>' + chip + '</td></tr>';
       }).join("") + '</tbody></table>'
     : '<div class="dash-empty">Belum ada data nilai untuk mata pelajaran Anda.</div>';
+}
+
+/* Profil Sekolah di Beranda: semua isian diambil dari sheet IDENTITAS */
+function renderProfilSekolah_(d) {
+  if (!d) return;
+  var set = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = (v === undefined || v === null || String(v).trim() === "") ? "-" : String(v); };
+  set("pfNama", d["Nama Sekolah"]);
+  set("pfKec", d["Kecamatan"]);
+  set("pfKab", d["Kabupaten/Kota"] || d["Kab/Kota"] || d["Kabupaten"]);
+  set("pfProv", d["Provinsi"]);
+  set("pfPos", d["Kode Pos"]);
+  set("pfTelp", d["Telepon"]);
+  set("pfTahun", d["Tahun Ajaran"]);
+  set("pfSmt", d["Semester"]);
+  set("pfKota", d["Kota"]);
+  set("pfTtd", d["Titimangsa"]);
+  var sub = document.getElementById("pfSub");
+  if (sub) sub.textContent = "Aplikasi Rakumaku · Rapor Kurikulum Merdeka Kuningan";
+  var img = document.getElementById("pfLogoSekolah");
+  if (img) {
+    var u = (typeof kelLogo === "function") ? kelLogo(d["Logo Sekolah"]) : "";
+    if (u) { img.onerror = function () { img.style.display = "none"; }; img.src = u; img.style.display = ""; }
+    else { img.style.display = "none"; }
+  }
 }
 
 function closeModalSiswa() {
