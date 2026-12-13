@@ -2014,9 +2014,10 @@
     #tab-content-nilaisiswa .ns-bar u{position:absolute;top:-3px;width:3px;height:14px;background:#e07b00;border-radius:2px;text-decoration:none}
   </style>
   <div class="bg-white rounded-xl shadow p-4">
-    <h2 class="text-xl font-bold mb-4">
-      📊 Nilai Saya
-    </h2>
+    <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+      <h2 class="text-xl font-bold">📊 Nilai Saya</h2>
+      <button type="button" id="btnCetakNilaiSaya" onclick="cetakNilaiSaya()" class="px-3 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm font-semibold hidden">🖨️ Cetak PDF</button>
+    </div>
 
     <div id="nsPerlu" class="ns-warn hidden"></div>
     <div id="nsRingkas" class="ns-cards hidden"></div>
@@ -2293,9 +2294,13 @@
           </span>
         </label>
         <div>
-          <label class="block text-sm font-semibold mb-1" for="setKkm">KKM untuk catatan "perlu ditingkatkan"</label>
+          <label class="block text-sm font-semibold mb-1" for="setKkm">KKM umum (dipakai bila kelas tidak diisi khusus)</label>
           <input id="setKkm" type="number" min="1" max="100" value="75" class="border p-2 rounded w-28">
-          <small class="text-gray-500 ml-2">Mapel dengan nilai di bawah angka ini diberi catatan.</small>
+        </div>
+        <div>
+          <div class="text-sm font-semibold mb-1">KKM per kelas <small class="text-gray-500 font-normal">(kosongkan = ikut KKM umum)</small></div>
+          <div id="setKkmKelas" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-sm"></div>
+          <small class="text-gray-500">Mapel dengan nilai di bawah KKM kelas siswa diberi catatan "perlu ditingkatkan".</small>
         </div>
         <button onclick="simpanPengaturanNilai()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">💾 Simpan Pengaturan</button>
       </div>
@@ -7229,20 +7234,53 @@ function loadPengaturanNilai() {
       var a = document.getElementById("setBanding"), k = document.getElementById("setKkm");
       if (a) a.checked = p.perbandingan !== false;
       if (k) k.value = p.kkm || 75;
+      var kk = p.kkmKelas || {};
+      // daftar kelas dari Data Siswa + kelas yang sudah punya KKM khusus
+      google.script.run
+        .withSuccessHandler(function (daftar) {
+          var semua = (daftar || []).map(function (x) { return String(x).trim(); });
+          Object.keys(kk).forEach(function (n) { if (semua.indexOf(n) === -1) semua.push(n); });
+          renderKkmKelas_(semua, kk);
+        })
+        .withFailureHandler(function () { renderKkmKelas_(Object.keys(kk), kk); })
+        .getKelasList();
     })
     .withFailureHandler(function (err) { console.log("Pengaturan nilai:", err); })
     .getPengaturanNilaiSiswa();
 }
 
+function renderKkmKelas_(daftar, kk) {
+  var box = document.getElementById("setKkmKelas");
+  if (!box) return;
+  var esc = (typeof escHtml_ === "function") ? escHtml_ : function (x) { return String(x); };
+  if (!daftar.length) { box.innerHTML = '<span class="text-gray-400">Belum ada data kelas.</span>'; return; }
+  box.innerHTML = daftar.map(function (n) {
+    var v = kk[n] !== undefined ? kk[n] : "";
+    return '<label class="flex items-center gap-2 border rounded px-2 py-1">' +
+      '<span class="font-semibold flex-1">Kelas ' + esc(n) + '</span>' +
+      '<input type="number" min="1" max="100" placeholder="umum" value="' + esc(v) + '" data-kelas="' + esc(n) + '" class="set-kkm-kelas border p-1 rounded w-20">' +
+      '</label>';
+  }).join("");
+}
+
 function simpanPengaturanNilai() {
   var aktif = document.getElementById("setBanding").checked;
   var kkm = Number(document.getElementById("setKkm").value);
-  if (!isFinite(kkm) || kkm < 1 || kkm > 100) { notifWarning("KKM harus berupa angka 1 - 100"); return; }
+  if (!isFinite(kkm) || kkm < 1 || kkm > 100) { notifWarning("KKM umum harus berupa angka 1 - 100"); return; }
+  var kkmKelas = {}, salah = "";
+  document.querySelectorAll("#setKkmKelas .set-kkm-kelas").forEach(function (el) {
+    var t = String(el.value).trim();
+    if (t === "") return;
+    var v = Number(t);
+    if (!isFinite(v) || v < 1 || v > 100) { salah = el.getAttribute("data-kelas"); return; }
+    kkmKelas[el.getAttribute("data-kelas")] = v;
+  });
+  if (salah) { notifWarning('KKM kelas "' + salah + '" harus berupa angka 1 - 100'); return; }
   notifLoading("Menyimpan pengaturan...");
   google.script.run
     .withSuccessHandler(function (msg) { closeLoading(); notifSukses(msg || "Pengaturan tersimpan"); })
     .withFailureHandler(function (err) { closeLoading(); notifError("Gagal menyimpan: " + (err.message || err)); })
-    .simpanPengaturanNilaiSiswa(aktif, kkm);
+    .simpanPengaturanNilaiSiswa(aktif, kkm, kkmKelas);
 }
 
 function simpanAppInfo() {
@@ -8853,6 +8891,7 @@ function setupChartFilter() {
 }
 
 var _nsChart = null;
+var _nsData = [];
 
 function loadNilaiSiswa() {
   const nisn = localStorage.getItem("userId");
@@ -8867,6 +8906,7 @@ function loadNilaiSiswa() {
     document.getElementById("nsCatatan")?.classList.add("hidden");
     document.getElementById("nsGrafikBox")?.classList.add("hidden");
     document.getElementById("nsPerlu")?.classList.add("hidden");
+    document.getElementById("btnCetakNilaiSaya")?.classList.add("hidden");
   };
   pesan("Memuat data...");
 
@@ -8902,6 +8942,8 @@ function renderNilaiSiswaBanding_(data) {
   var num = function (v) { var n = Number(v); return isFinite(n) ? n : 0; };
 
   // Satu saklar (diatur admin di tab Info Aplikasi). Bila false, seluruh fitur perbandingan disembunyikan.
+  _nsData = data;
+  document.getElementById("btnCetakNilaiSaya")?.classList.remove("hidden");
   var bandingAktif = !(data[0] && data[0].perbandinganAktif === false);
   var sec = document.getElementById("tab-content-nilaisiswa");
   if (sec) sec.classList.toggle("ns-off", !bandingAktif);
@@ -8999,6 +9041,57 @@ function renderNilaiSiswaBanding_(data) {
   } else {
     gb.classList.add("hidden");
   }
+}
+
+/* Cetak Nilai Saya -> jendela cetak; pilih "Simpan sebagai PDF" di dialog cetak */
+function cetakNilaiSaya() {
+  var data = _nsData || [];
+  if (!data.length) { notifWarning("Data nilai belum tersedia"); return; }
+  var esc = (typeof escHtml_ === "function") ? escHtml_ : function (x) { return String(x); };
+  var f1 = function (n) { return Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 }); };
+  var aktif = !(data[0] && data[0].perbandinganAktif === false);
+  var nama = localStorage.getItem("namaUser") || "";
+  var kelas = (data[0] && data[0].kelas) || localStorage.getItem("kelasUser") || "";
+  var tgl = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+
+  var perlu = [];
+  var baris = data.map(function (i, n) {
+    if (i.perluDitingkatkan) perlu.push(i.mapel);
+    var kolKelas = "";
+    if (aktif) {
+      var ada = i.rataKelas !== null && i.rataKelas !== undefined;
+      var tt = ada && i.nilaiTertinggi !== null && i.nilaiTertinggi !== undefined ? f1(i.nilaiTertinggi) + " / " + f1(i.nilaiTerendah) : "–";
+      kolKelas = '<td class="c">' + (ada ? f1(i.rataKelas) : "–") + '</td><td class="c">' + tt + '</td>';
+    }
+    return '<tr><td class="c">' + (n + 1) + '</td><td>' + esc(i.mapel) +
+      (i.perluDitingkatkan ? ' <span class="p">perlu ditingkatkan</span>' : '') + '</td>' +
+      '<td class="c"><b>' + esc(i.rataRata) + '</b></td>' + kolKelas +
+      '<td class="c">' + esc(i.predikat) + '</td></tr>';
+  }).join("");
+
+  var kepala = '<th>No</th><th>Mata Pelajaran</th><th>Nilai Saya</th>' +
+    (aktif ? '<th>Rata-rata Kelas</th><th>Tertinggi / Terendah Kelas</th>' : '') + '<th>Predikat</th>';
+  var kkm = data[0] && data[0].kkm;
+
+  var html = '<html><head><meta charset="utf-8"><title>Nilai Saya - ' + esc(nama) + '</title><style>' +
+    '@page{size:A4;margin:16mm}body{font-family:Arial,sans-serif;color:#111;font-size:13px}' +
+    'h2{margin:0 0 4px;text-align:center}.sub{text-align:center;margin-bottom:14px;color:#444}' +
+    'table{width:100%;border-collapse:collapse}th,td{border:1px solid #444;padding:6px 8px}' +
+    'th{background:#e5e7eb}.c{text-align:center}.p{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:10px;padding:0 6px;font-size:11px;font-weight:700}' +
+    '.id td{border:none;padding:2px 4px}.cat{margin-top:12px;font-size:12px}.ttd{margin-top:28px;text-align:right}' +
+    '</style></head><body>' +
+    '<h2>NILAI SAYA</h2><div class="sub">Dicetak pada ' + tgl + '</div>' +
+    '<table class="id" style="width:auto;margin-bottom:10px"><tr><td>Nama</td><td>: <b>' + esc(nama) + '</b></td></tr>' +
+    '<tr><td>Kelas</td><td>: ' + esc(kelas) + '</td></tr></table>' +
+    '<table><thead><tr>' + kepala + '</tr></thead><tbody>' + baris + '</tbody></table>' +
+    (perlu.length ? '<div class="cat"><b>Perlu ditingkatkan</b> (di bawah KKM ' + esc(kkm) + '): ' + perlu.map(esc).join(", ") + '.</div>' : '') +
+    (aktif ? '<div class="cat">Nilai kelas hanya berupa angka gabungan (tanpa nama siswa) dan ditampilkan bila minimal 3 siswa sudah bernilai.</div>' : '') +
+    '<script>window.onload=function(){window.print();};<\/script></body></html>';
+
+  var w = window.open("", "_blank", "width=800,height=1000");
+  if (!w) { notifError("Popup diblokir browser! Izinkan popup untuk mencetak."); return; }
+  w.document.write(html);
+  w.document.close();
 }
 
 function setupSiswaMode() {
