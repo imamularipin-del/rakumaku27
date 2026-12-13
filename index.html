@@ -34,7 +34,8 @@
     getAllUsers: 1, updateUser: 1, deleteUser: 1, saveAllUsers: 1,
     processUploadIdentitas: 1, updateIdentitasSekolah: 1, updateAppInfo: 1,
     logUserAccess: 1,
-    getKelengkapanConfig: 1, saveKelengkapanConfig: 1
+    getKelengkapanConfig: 1, saveKelengkapanConfig: 1,
+    getPengaturanNilaiSiswa: 1, simpanPengaturanNilaiSiswa: 1
   };
 
   function makeRunner(onOk, onFail) {
@@ -1996,12 +1997,20 @@
     #tab-content-nilaisiswa .ns-bar{position:relative;height:8px;background:#e5e7eb;border-radius:999px;min-width:110px}
     #tab-content-nilaisiswa .ns-bar i{position:absolute;left:0;top:0;height:100%;border-radius:999px;background:#2563eb}
     @media (max-width:640px){
-      #tab-content-nilaisiswa table th:nth-child(5),#tab-content-nilaisiswa table td:nth-child(5){display:none}
+      #tab-content-nilaisiswa table th:nth-child(6),#tab-content-nilaisiswa table td:nth-child(6){display:none}
       #tab-content-nilaisiswa table th,#tab-content-nilaisiswa table td{padding:6px 4px!important;font-size:12.5px}
       #tab-content-nilaisiswa .ns-sel{padding:1px 7px;font-size:12px}
       #tab-content-nilaisiswa #nsCatatan{display:none}
       #tab-content-nilaisiswa .ns-lg{display:none}
     }
+    #tab-content-nilaisiswa .ns-tt{white-space:nowrap;font-size:13px}
+    #tab-content-nilaisiswa .ns-tt b{color:#166534}
+    #tab-content-nilaisiswa .ns-tt i{font-style:normal;color:#991b1b;font-weight:700}
+    #tab-content-nilaisiswa .ns-perlu{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11.5px;font-weight:700}
+    #tab-content-nilaisiswa .ns-warn{background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13.5px}
+    /* satu saklar: perbandingan dimatikan -> kolom Kelas, Tertinggi/Terendah, Selisih, Perbandingan disembunyikan */
+    #tab-content-nilaisiswa.ns-off table th:nth-child(n+3):nth-child(-n+6),
+    #tab-content-nilaisiswa.ns-off table td:nth-child(n+3):nth-child(-n+6){display:none}
     #tab-content-nilaisiswa .ns-bar u{position:absolute;top:-3px;width:3px;height:14px;background:#e07b00;border-radius:2px;text-decoration:none}
   </style>
   <div class="bg-white rounded-xl shadow p-4">
@@ -2009,6 +2018,7 @@
       📊 Nilai Saya
     </h2>
 
+    <div id="nsPerlu" class="ns-warn hidden"></div>
     <div id="nsRingkas" class="ns-cards hidden"></div>
 
     <div class="overflow-auto">
@@ -2018,6 +2028,7 @@
             <th class="border px-2 py-2">Mapel</th>
             <th class="border px-2 py-2"><span class="ns-lg">Rata-rata </span>Saya</th>
             <th class="border px-2 py-2"><span class="ns-lg">Rata-rata </span>Kelas</th>
+            <th class="border px-2 py-2">Tertinggi / Terendah</th>
             <th class="border px-2 py-2">Selisih</th>
             <th class="border px-2 py-2" style="min-width:150px">Perbandingan</th>
             <th class="border px-2 py-2">Predikat</th>
@@ -2027,7 +2038,7 @@
       </table>
     </div>
     <p id="nsCatatan" class="text-xs text-gray-500 mt-2 hidden">
-      Garis oranye pada batang menunjukkan rata-rata kelas. Rata-rata kelas dihitung dari seluruh siswa di kelas yang sama dan hanya ditampilkan bila minimal 3 siswa sudah memiliki nilai pada mapel tersebut.
+      Garis oranye pada batang menunjukkan rata-rata kelas. Rata-rata, nilai tertinggi, dan nilai terendah kelas dihitung dari seluruh siswa di kelas yang sama (hanya angka gabungan, tanpa nama) dan hanya ditampilkan bila minimal 3 siswa sudah memiliki nilai pada mapel tersebut.
     </p>
   </div>
 
@@ -2270,6 +2281,24 @@
         class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
         💾 Simpan
       </button>
+
+      <!-- Pengaturan tab "Nilai Saya" (siswa) -->
+      <div class="bg-white p-6 rounded-xl shadow-lg space-y-3">
+        <h3 class="text-lg font-bold text-gray-800">📊 Pengaturan Nilai Saya (Siswa)</h3>
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input id="setBanding" type="checkbox" class="mt-1 w-4 h-4" checked>
+          <span>
+            <b>Tampilkan perbandingan dengan kelas</b><br>
+            <small class="text-gray-500">Mencakup rata-rata, nilai tertinggi, nilai terendah kelas, selisih, dan grafik. Matikan bila sekolah ingin menyembunyikannya sementara; data kelas pun tidak dikirim ke siswa.</small>
+          </span>
+        </label>
+        <div>
+          <label class="block text-sm font-semibold mb-1" for="setKkm">KKM untuk catatan "perlu ditingkatkan"</label>
+          <input id="setKkm" type="number" min="1" max="100" value="75" class="border p-2 rounded w-28">
+          <small class="text-gray-500 ml-2">Mapel dengan nilai di bawah angka ini diberi catatan.</small>
+        </div>
+        <button onclick="simpanPengaturanNilai()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">💾 Simpan Pengaturan</button>
+      </div>
     </section>
       </main>
     </div><!-- /shell -->
@@ -7174,6 +7203,8 @@ function loadAppInfo() {
       setVal("appTahun", data["Tahun Rilis"]);
       setVal("appDeveloper", data["Developer"]);
       setVal("appStatus", data["Status"] || "Online");
+      var rl = (localStorage.getItem("roleUser") || "").toLowerCase();
+      if (rl === "admin" || rl === "superadmin") loadPengaturanNilai();
 
       // ================= SIDEBAR =================
       setText("appName", data["Nama Aplikasi"]);
@@ -7189,6 +7220,29 @@ function loadAppInfo() {
       notifError("Gagal load App Info: " + (err.message || err));
     })
     .getAppInfo();
+}
+
+function loadPengaturanNilai() {
+  google.script.run
+    .withSuccessHandler(function (p) {
+      if (!p) return;
+      var a = document.getElementById("setBanding"), k = document.getElementById("setKkm");
+      if (a) a.checked = p.perbandingan !== false;
+      if (k) k.value = p.kkm || 75;
+    })
+    .withFailureHandler(function (err) { console.log("Pengaturan nilai:", err); })
+    .getPengaturanNilaiSiswa();
+}
+
+function simpanPengaturanNilai() {
+  var aktif = document.getElementById("setBanding").checked;
+  var kkm = Number(document.getElementById("setKkm").value);
+  if (!isFinite(kkm) || kkm < 1 || kkm > 100) { notifWarning("KKM harus berupa angka 1 - 100"); return; }
+  notifLoading("Menyimpan pengaturan...");
+  google.script.run
+    .withSuccessHandler(function (msg) { closeLoading(); notifSukses(msg || "Pengaturan tersimpan"); })
+    .withFailureHandler(function (err) { closeLoading(); notifError("Gagal menyimpan: " + (err.message || err)); })
+    .simpanPengaturanNilaiSiswa(aktif, kkm);
 }
 
 function simpanAppInfo() {
@@ -8806,12 +8860,13 @@ function loadNilaiSiswa() {
   const tbody = document.getElementById("tabelNilaiSiswa");
   if (!tbody) return;
 
-  const KOL = 6;
+  const KOL = 7;
   const pesan = function (t, abu) {
     tbody.innerHTML = '<tr><td colspan="' + KOL + '" class="text-center py-4' + (abu ? ' text-gray-500' : '') + '">' + t + '</td></tr>';
     document.getElementById("nsRingkas")?.classList.add("hidden");
     document.getElementById("nsCatatan")?.classList.add("hidden");
     document.getElementById("nsGrafikBox")?.classList.add("hidden");
+    document.getElementById("nsPerlu")?.classList.add("hidden");
   };
   pesan("Memuat data...");
 
@@ -8846,13 +8901,18 @@ function renderNilaiSiswaBanding_(data) {
   var f1 = function (n) { return Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 }); };
   var num = function (v) { var n = Number(v); return isFinite(n) ? n : 0; };
 
-  var jmlBanding = 0, atas = 0, sumSaya = 0, sumKelas = 0;
+  // Satu saklar (diatur admin di tab Info Aplikasi). Bila false, seluruh fitur perbandingan disembunyikan.
+  var bandingAktif = !(data[0] && data[0].perbandinganAktif === false);
+  var sec = document.getElementById("tab-content-nilaisiswa");
+  if (sec) sec.classList.toggle("ns-off", !bandingAktif);
+
+  var jmlBanding = 0, atas = 0, sumSaya = 0, sumKelas = 0, perlu = [];
   tbody.innerHTML = "";
 
   data.forEach(function (item) {
     var saya = num(item.rataRata);
-    var kls = (item.rataKelas === null || item.rataKelas === undefined) ? null : num(item.rataKelas);
-    var selisih = "–", batang = "";
+    var kls = (!bandingAktif || item.rataKelas === null || item.rataKelas === undefined) ? null : num(item.rataKelas);
+    var selisih = "–", batang = "", tt = '<span class="text-gray-400">–</span>';
 
     if (kls !== null) {
       var d = Math.round((saya - kls) * 10) / 10;
@@ -8861,20 +8921,41 @@ function renderNilaiSiswaBanding_(data) {
       else if (d < 0) { selisih = '<span class="ns-sel dn">▼ −' + f1(Math.abs(d)) + '</span>'; }
       else { atas++; selisih = '<span class="ns-sel eq">● sama</span>'; }
       batang = '<div class="ns-bar" title="Saya ' + f1(saya) + ' · Kelas ' + f1(kls) + '"><i style="width:' + Math.min(100, saya) + '%"></i><u style="left:calc(' + Math.min(100, kls) + '% - 1px)"></u></div>';
-    } else {
+      if (item.nilaiTertinggi !== null && item.nilaiTertinggi !== undefined && item.nilaiTerendah !== null && item.nilaiTerendah !== undefined) {
+        tt = '<span class="ns-tt"><b>▲ ' + f1(item.nilaiTertinggi) + '</b> / <i>▼ ' + f1(item.nilaiTerendah) + '</i></span>';
+      }
+    } else if (bandingAktif) {
       batang = '<span class="text-gray-400 text-xs">belum cukup data kelas</span>';
     }
 
+    // catatan "perlu ditingkatkan" (berdasarkan KKM; tetap tampil walau perbandingan dimatikan)
+    var tandai = item.perluDitingkatkan === true;
+    if (tandai) perlu.push(item.mapel);
+    var badge = tandai ? '<br><span class="ns-perlu" title="Nilai di bawah KKM ' + esc(item.kkm) + '">⚠ perlu ditingkatkan</span>' : '';
+
     var tr = document.createElement("tr");
     tr.innerHTML =
-      '<td class="border px-2 py-2">' + esc(item.mapel) + '</td>' +
+      '<td class="border px-2 py-2">' + esc(item.mapel) + badge + '</td>' +
       '<td class="border px-2 py-2 text-center font-semibold">' + esc(item.rataRata) + '</td>' +
       '<td class="border px-2 py-2 text-center">' + (kls === null ? '<span class="text-gray-400">–</span>' : f1(kls)) + '</td>' +
+      '<td class="border px-2 py-2 text-center">' + tt + '</td>' +
       '<td class="border px-2 py-2 text-center">' + selisih + '</td>' +
       '<td class="border px-2 py-2">' + batang + '</td>' +
       '<td class="border px-2 py-2 text-center">' + esc(item.predikat) + '</td>';
     tbody.appendChild(tr);
   });
+
+  // ringkasan mapel yang perlu ditingkatkan
+  var pb = document.getElementById("nsPerlu");
+  if (pb) {
+    if (perlu.length > 0) {
+      var kkm = data[0] && data[0].kkm;
+      pb.innerHTML = '⚠ <b>Perlu ditingkatkan</b> (nilai di bawah KKM ' + esc(kkm) + '): ' + perlu.map(esc).join(", ") + '.';
+      pb.classList.remove("hidden");
+    } else {
+      pb.classList.add("hidden");
+    }
+  }
 
   // kartu ringkasan (hanya mapel yang punya pembanding kelas)
   var box = document.getElementById("nsRingkas");
@@ -8904,7 +8985,9 @@ function renderNilaiSiswaBanding_(data) {
         labels: rows.map(function (i) { return i.mapel; }),
         datasets: [
           { label: "Nilai saya", data: rows.map(function (i) { return num(i.rataRata); }), backgroundColor: "#2563eb", borderRadius: 5 },
-          { label: "Rata-rata kelas", data: rows.map(function (i) { return num(i.rataKelas); }), backgroundColor: "#f5a524", borderRadius: 5 }
+          { label: "Rata-rata kelas", data: rows.map(function (i) { return num(i.rataKelas); }), backgroundColor: "#f5a524", borderRadius: 5 },
+          { label: "Tertinggi kelas", data: rows.map(function (i) { return num(i.nilaiTertinggi); }), backgroundColor: "#34c38f", borderRadius: 5 },
+          { label: "Terendah kelas", data: rows.map(function (i) { return num(i.nilaiTerendah); }), backgroundColor: "#f87171", borderRadius: 5 }
         ]
       },
       options: {
