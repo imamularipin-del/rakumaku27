@@ -1980,22 +1980,60 @@
 
 <!-- ================= TAB NILAI SISWA ================= -->
 <section id="tab-content-nilaisiswa" class="hidden space-y-4">
+  <style>
+    #tab-content-nilaisiswa .ns-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+    #tab-content-nilaisiswa .ns-card{border-radius:12px;padding:12px 16px;color:#fff;box-shadow:0 2px 6px rgba(15,47,79,.18)}
+    #tab-content-nilaisiswa .ns-card small{display:block;font-size:13px;opacity:.92}
+    #tab-content-nilaisiswa .ns-card b{display:block;font-size:30px;line-height:1.15;margin-top:2px}
+    #tab-content-nilaisiswa .ns-card span{font-size:12.5px;opacity:.92}
+    #tab-content-nilaisiswa .ns-a{background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
+    #tab-content-nilaisiswa .ns-b{background:linear-gradient(135deg,#f5a524,#e07b00)}
+    #tab-content-nilaisiswa .ns-c{background:linear-gradient(135deg,#34c38f,#15955f)}
+    #tab-content-nilaisiswa .ns-sel{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:13px;white-space:nowrap}
+    #tab-content-nilaisiswa .up{background:#dcfce7;color:#166534}
+    #tab-content-nilaisiswa .dn{background:#fee2e2;color:#991b1b}
+    #tab-content-nilaisiswa .eq{background:#e5e7eb;color:#374151}
+    #tab-content-nilaisiswa .ns-bar{position:relative;height:8px;background:#e5e7eb;border-radius:999px;min-width:110px}
+    #tab-content-nilaisiswa .ns-bar i{position:absolute;left:0;top:0;height:100%;border-radius:999px;background:#2563eb}
+    @media (max-width:640px){
+      #tab-content-nilaisiswa table th:nth-child(5),#tab-content-nilaisiswa table td:nth-child(5){display:none}
+      #tab-content-nilaisiswa table th,#tab-content-nilaisiswa table td{padding:6px 4px!important;font-size:12.5px}
+      #tab-content-nilaisiswa .ns-sel{padding:1px 7px;font-size:12px}
+      #tab-content-nilaisiswa #nsCatatan{display:none}
+      #tab-content-nilaisiswa .ns-lg{display:none}
+    }
+    #tab-content-nilaisiswa .ns-bar u{position:absolute;top:-3px;width:3px;height:14px;background:#e07b00;border-radius:2px;text-decoration:none}
+  </style>
   <div class="bg-white rounded-xl shadow p-4">
     <h2 class="text-xl font-bold mb-4">
       📊 Nilai Saya
     </h2>
+
+    <div id="nsRingkas" class="ns-cards hidden"></div>
+
     <div class="overflow-auto">
       <table class="w-full border text-sm">
         <thead class="bg-blue-600 text-white">
           <tr>
             <th class="border px-2 py-2">Mapel</th>
-            <th class="border px-2 py-2">Rata-rata</th>
+            <th class="border px-2 py-2"><span class="ns-lg">Rata-rata </span>Saya</th>
+            <th class="border px-2 py-2"><span class="ns-lg">Rata-rata </span>Kelas</th>
+            <th class="border px-2 py-2">Selisih</th>
+            <th class="border px-2 py-2" style="min-width:150px">Perbandingan</th>
             <th class="border px-2 py-2">Predikat</th>
           </tr>
         </thead>
         <tbody id="tabelNilaiSiswa"></tbody>
       </table>
     </div>
+    <p id="nsCatatan" class="text-xs text-gray-500 mt-2 hidden">
+      Garis oranye pada batang menunjukkan rata-rata kelas. Rata-rata kelas dihitung dari seluruh siswa di kelas yang sama dan hanya ditampilkan bila minimal 3 siswa sudah memiliki nilai pada mapel tersebut.
+    </p>
+  </div>
+
+  <div id="nsGrafikBox" class="bg-white rounded-xl shadow p-4 hidden">
+    <h3 class="text-lg font-bold mb-2">📈 Nilai Saya dibanding Rata-rata Kelas</h3>
+    <div style="position:relative;height:300px"><canvas id="chartBandingNilai"></canvas></div>
   </div>
 </section>
 
@@ -8760,146 +8798,124 @@ function setupChartFilter() {
   }
 }
 
+var _nsChart = null;
+
 function loadNilaiSiswa() {
-
-  const nisn =
-    localStorage.getItem("userId");
-
-  const kelasSiswa =
-    localStorage.getItem("kelasUser") || "";
-
-  const tbody =
-    document.getElementById("tabelNilaiSiswa");
-
+  const nisn = localStorage.getItem("userId");
+  const kelasSiswa = localStorage.getItem("kelasUser") || "";
+  const tbody = document.getElementById("tabelNilaiSiswa");
   if (!tbody) return;
 
-  tbody.innerHTML = `
-    <tr>
-      <td colspan="3" class="text-center py-4">
-        Memuat data...
-      </td>
-    </tr>
-  `;
+  const KOL = 6;
+  const pesan = function (t, abu) {
+    tbody.innerHTML = '<tr><td colspan="' + KOL + '" class="text-center py-4' + (abu ? ' text-gray-500' : '') + '">' + t + '</td></tr>';
+    document.getElementById("nsRingkas")?.classList.add("hidden");
+    document.getElementById("nsCatatan")?.classList.add("hidden");
+    document.getElementById("nsGrafikBox")?.classList.add("hidden");
+  };
+  pesan("Memuat data...");
 
-  // =================================================
-  // AMBIL MAPEL AKTIF
-  // =================================================
-
+  // 1) mapel aktif untuk kelas siswa
   google.script.run
-
-    .withSuccessHandler(function(mapelAktif){
-
-      console.log(
-        "MAPEL AKTIF:",
-        mapelAktif
-      );
-
-      // =================================================
-      // AMBIL NILAI SISWA
-      // =================================================
-
+    .withSuccessHandler(function (mapelAktif) {
+      // 2) nilai siswa + rata-rata kelas (agregat dari server)
       google.script.run
+        .withSuccessHandler(function (data) {
+          if (!data || data.length === 0) { pesan("Data nilai belum tersedia", true); return; }
 
-        .withSuccessHandler(function(data){
-
-          tbody.innerHTML = "";
-
-          if (!data || data.length === 0) {
-
-            tbody.innerHTML = `
-              <tr>
-                <td colspan="3"
-                  class="text-center py-4 text-gray-500">
-                  Data nilai belum tersedia
-                </td>
-              </tr>
-            `;
-
-            return;
-          }
-
-          // =================================================
-          // FILTER MAPEL AKTIF
-          // =================================================
-
-          data = data.filter(item =>
-
-            mapelAktif.some(mp =>
-
-              String(mp || "")
-                .trim()
-                .toLowerCase()
-
-              ===
-
-              String(item.mapel || "")
-                .trim()
-                .toLowerCase()
-
-            )
-
-          );
-
-          // jika kosong setelah filter
-          if (data.length === 0) {
-
-            tbody.innerHTML = `
-              <tr>
-                <td colspan="3"
-                  class="text-center py-4 text-gray-500">
-                  Belum ada mapel aktif
-                </td>
-              </tr>
-            `;
-
-            return;
-          }
-
-          // =================================================
-          // RENDER TABEL
-          // =================================================
-
-          data.forEach(item => {
-
-            const tr =
-              document.createElement("tr");
-
-            tr.innerHTML = `
-              <td class="border px-2 py-2">
-                ${item.mapel}
-              </td>
-
-              <td class="border px-2 py-2 text-center">
-                ${item.rataRata}
-              </td>
-
-              <td class="border px-2 py-2 text-center">
-                ${item.predikat}
-              </td>
-            `;
-
-            tbody.appendChild(tr);
+          data = data.filter(function (item) {
+            return (mapelAktif || []).some(function (mp) {
+              return String(mp || "").trim().toLowerCase() === String(item.mapel || "").trim().toLowerCase();
+            });
           });
+          if (data.length === 0) { pesan("Belum ada mapel aktif", true); return; }
 
+          renderNilaiSiswaBanding_(data);
         })
-
-        .withFailureHandler(function(err){
-
-          console.log(err);
-
-        })
-
+        .withFailureHandler(function (err) { console.log(err); pesan("Gagal memuat nilai. Coba muat ulang halaman.", true); })
         .getNilaiSiswa(nisn);
-
     })
-
-    .withFailureHandler(function(err){
-
-      console.log(err);
-
-    })
-
+    .withFailureHandler(function (err) { console.log(err); pesan("Gagal memuat mapel.", true); })
     .getMapelAktifSiswa(kelasSiswa);
+}
+
+/* Tabel + ringkasan + grafik perbandingan nilai saya vs rata-rata kelas */
+function renderNilaiSiswaBanding_(data) {
+  var tbody = document.getElementById("tabelNilaiSiswa");
+  var esc = (typeof escHtml_ === "function") ? escHtml_ : function (x) { return String(x); };
+  var f1 = function (n) { return Number(n).toLocaleString("id-ID", { maximumFractionDigits: 1 }); };
+  var num = function (v) { var n = Number(v); return isFinite(n) ? n : 0; };
+
+  var jmlBanding = 0, atas = 0, sumSaya = 0, sumKelas = 0;
+  tbody.innerHTML = "";
+
+  data.forEach(function (item) {
+    var saya = num(item.rataRata);
+    var kls = (item.rataKelas === null || item.rataKelas === undefined) ? null : num(item.rataKelas);
+    var selisih = "–", batang = "";
+
+    if (kls !== null) {
+      var d = Math.round((saya - kls) * 10) / 10;
+      jmlBanding++; sumSaya += saya; sumKelas += kls;
+      if (d > 0) { atas++; selisih = '<span class="ns-sel up">▲ +' + f1(d) + '</span>'; }
+      else if (d < 0) { selisih = '<span class="ns-sel dn">▼ −' + f1(Math.abs(d)) + '</span>'; }
+      else { atas++; selisih = '<span class="ns-sel eq">● sama</span>'; }
+      batang = '<div class="ns-bar" title="Saya ' + f1(saya) + ' · Kelas ' + f1(kls) + '"><i style="width:' + Math.min(100, saya) + '%"></i><u style="left:calc(' + Math.min(100, kls) + '% - 1px)"></u></div>';
+    } else {
+      batang = '<span class="text-gray-400 text-xs">belum cukup data kelas</span>';
+    }
+
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td class="border px-2 py-2">' + esc(item.mapel) + '</td>' +
+      '<td class="border px-2 py-2 text-center font-semibold">' + esc(item.rataRata) + '</td>' +
+      '<td class="border px-2 py-2 text-center">' + (kls === null ? '<span class="text-gray-400">–</span>' : f1(kls)) + '</td>' +
+      '<td class="border px-2 py-2 text-center">' + selisih + '</td>' +
+      '<td class="border px-2 py-2">' + batang + '</td>' +
+      '<td class="border px-2 py-2 text-center">' + esc(item.predikat) + '</td>';
+    tbody.appendChild(tr);
+  });
+
+  // kartu ringkasan (hanya mapel yang punya pembanding kelas)
+  var box = document.getElementById("nsRingkas");
+  if (jmlBanding > 0) {
+    var mSaya = sumSaya / jmlBanding, mKls = sumKelas / jmlBanding, d2 = Math.round((mSaya - mKls) * 10) / 10;
+    var ket = d2 > 0 ? "▲ " + f1(d2) + " di atas kelas" : (d2 < 0 ? "▼ " + f1(Math.abs(d2)) + " di bawah kelas" : "sama dengan kelas");
+    box.innerHTML =
+      '<div class="ns-card ns-a"><small>Rata-rata saya</small><b>' + f1(mSaya) + '</b><span>' + ket + '</span></div>' +
+      '<div class="ns-card ns-b"><small>Rata-rata kelas</small><b>' + f1(mKls) + '</b><span>dari ' + jmlBanding + ' mapel</span></div>' +
+      '<div class="ns-card ns-c"><small>Mapel di atas / sama dengan rata-rata kelas</small><b>' + atas + ' dari ' + jmlBanding + '</b><span>terus semangat belajar</span></div>';
+    box.classList.remove("hidden");
+    document.getElementById("nsCatatan")?.classList.remove("hidden");
+  } else {
+    box.classList.add("hidden");
+    document.getElementById("nsCatatan")?.classList.add("hidden");
+  }
+
+  // grafik batang berpasangan
+  var gb = document.getElementById("nsGrafikBox");
+  if (_nsChart) { _nsChart.destroy(); _nsChart = null; }
+  if (jmlBanding > 0 && typeof Chart !== "undefined") {
+    var rows = data.filter(function (i) { return i.rataKelas !== null && i.rataKelas !== undefined; });
+    gb.classList.remove("hidden");
+    _nsChart = new Chart(document.getElementById("chartBandingNilai"), {
+      type: "bar",
+      data: {
+        labels: rows.map(function (i) { return i.mapel; }),
+        datasets: [
+          { label: "Nilai saya", data: rows.map(function (i) { return num(i.rataRata); }), backgroundColor: "#2563eb", borderRadius: 5 },
+          { label: "Rata-rata kelas", data: rows.map(function (i) { return num(i.rataKelas); }), backgroundColor: "#f5a524", borderRadius: 5 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { y: { min: 0, max: 100, ticks: { stepSize: 20 } }, x: { ticks: { maxRotation: 40, minRotation: 0 } } },
+        plugins: { legend: { position: "top" } }
+      }
+    });
+  } else {
+    gb.classList.add("hidden");
+  }
 }
 
 function setupSiswaMode() {
