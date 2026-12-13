@@ -520,157 +520,235 @@
     }
 
   </style>
+<style id="auth-css">
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.auth-stage{position:fixed;inset:0;z-index:60;overflow-y:auto;overflow-x:hidden;color:#e8f1fb;font-family:"Source Sans 3",sans-serif;
+  background:radial-gradient(1200px 700px at 15% -10%,#1b5da1 0%,transparent 60%),linear-gradient(165deg,#06152b 0%,#0b2a52 52%,#0e3a6c 100%)}
+.auth-stage.auth-skip,body:has(#app:not(.hidden)) .auth-stage{display:none}
+.auth-bg{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.auth-bg .wave{position:absolute;left:0;bottom:0;width:200%;height:46vh;min-height:260px}
+.w1{fill:rgba(56,189,248,.20);animation:drift 26s linear infinite}
+.w2{fill:rgba(125,211,252,.15);height:54vh!important;animation:drift 38s linear infinite reverse}
+.w3{fill:rgba(14,165,233,.26);height:34vh!important;animation:drift 18s linear infinite}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;animation:floaty 14s ease-in-out infinite}
+.o1{width:380px;height:380px;background:#1d8fe0;left:-120px;top:8%}
+.o2{width:320px;height:320px;background:#22d3ee;right:-80px;top:-60px;opacity:.35;animation-delay:-5s}
+.o3{width:260px;height:260px;background:#6366f1;right:18%;bottom:12%;opacity:.28;animation-delay:-9s}
+@keyframes floaty{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-26px)}}
+.pt{position:absolute;bottom:-12px;width:8px;height:8px;border-radius:50%;background:rgba(186,230,253,.7);animation:rise 14s linear infinite}
+.p1{left:8%;animation-duration:16s}.p2{left:22%;width:5px;height:5px;animation-duration:12s;animation-delay:-4s}.p3{left:36%;animation-duration:19s;animation-delay:-9s}
+.p4{left:51%;width:6px;height:6px;animation-duration:15s;animation-delay:-2s}.p5{left:64%;animation-duration:21s;animation-delay:-12s}
+.p6{left:77%;width:5px;height:5px;animation-duration:13s;animation-delay:-7s}.p7{left:88%;animation-duration:17s;animation-delay:-3s}.p8{left:95%;width:4px;height:4px;animation-duration:11s;animation-delay:-6s}
+@keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.9}100%{transform:translateY(-105vh) scale(1.15);opacity:0}}
+.auth-wrap{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:28px 16px 20px}
+.auth-head{display:flex;align-items:center;gap:16px;width:min(980px,100%);padding:14px 22px;border-radius:18px;
+  background:rgba(8,24,48,.55);border:1px solid rgba(147,197,253,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 10px 30px rgba(0,0,0,.28);animation:dropIn .8s cubic-bezier(.2,.8,.2,1) both}
+.auth-logo{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(56,189,248,.5));animation:pulseGlow 3.6s ease-in-out infinite}
+.auth-brand h1{margin:0;font-size:30px;line-height:1;letter-spacing:.14em;font-weight:700;color:#fff}
+.auth-brand p{margin:4px 0 0;font-size:14px;color:#bcd6f0;letter-spacing:.04em}
+.auth-chip{margin-left:auto;font-size:13px;padding:6px 14px;border-radius:999px;background:rgba(56,189,248,.16);border:1px solid rgba(125,211,252,.4);color:#d7ecff;white-space:nowrap}
+@keyframes dropIn{from{opacity:0;transform:translateY(-22px)}to{opacity:1;transform:none}}
+@keyframes pulseGlow{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.auth-card{position:relative;width:min(980px,100%);height:640px;border-radius:22px;overflow:hidden;background:#fff;color:#12253d;
+  box-shadow:0 30px 70px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08);animation:cardIn .9s .1s cubic-bezier(.2,.8,.2,1) both;transition:transform .25s ease-out}
+@keyframes cardIn{from{opacity:0;transform:translateY(34px) scale(.97)}to{opacity:1;transform:none}}
+.auth-card.shake{animation:shake .5s}
+@keyframes shake{10%,90%{transform:translateX(-3px)}20%,80%{transform:translateX(6px)}30%,50%,70%{transform:translateX(-10px)}40%,60%{transform:translateX(10px)}}
+#authStage #login-box,#authStage #register-box{position:absolute;top:0;height:100%;width:50%;margin:0;max-width:none;border:0;border-radius:0;box-shadow:none;background:#fff;
+  padding:40px 44px;display:flex;flex-direction:column;justify-content:center;transition:opacity .45s ease,transform .6s cubic-bezier(.77,0,.18,1),visibility .45s}
+#authStage #login-box{left:0}
+#authStage #register-box{right:0;opacity:0;visibility:hidden;transform:translateX(-18%)}
+#authStage .auth-card.reg #login-box{opacity:0;visibility:hidden;transform:translateX(18%)}
+#authStage .auth-card.reg #register-box{opacity:1;visibility:visible;transform:none}
+.pane-title{margin:0;font-size:34px;font-weight:700;color:#0f2f4f}
+.pane-sub{margin:4px 0 22px;color:#64748b;font-size:15px}
+.pane>*{animation:fieldIn .6s both}
+.pane>*:nth-child(3){animation-delay:.12s}.pane>*:nth-child(4){animation-delay:.18s}.pane>*:nth-child(5){animation-delay:.24s}.pane>*:nth-child(6){animation-delay:.3s}.pane>*:nth-child(7){animation-delay:.36s}
+@keyframes fieldIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:#eef3f9;border-radius:14px;padding:4px;margin-bottom:18px}
+.seg button{position:relative;z-index:1;border:0;background:none;padding:11px 8px;font-size:15px;font-weight:600;color:#5b6b80;cursor:pointer;border-radius:11px;transition:color .25s;font-family:inherit}
+.seg button.on{color:#0f2f4f}
+.seg-ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:#fff;border-radius:11px;box-shadow:0 2px 8px rgba(15,47,79,.18);transition:transform .35s cubic-bezier(.5,1.4,.4,1)}
+.seg.siswa .seg-ind{transform:translateX(100%)}
+.fld{display:block;margin-bottom:14px}
+.fld>span{display:block;font-size:13px;font-weight:600;color:#475569;margin-bottom:5px;letter-spacing:.02em}
+.inp{position:relative;display:flex;align-items:center;background:#f5f8fc;border:1.5px solid #dbe5f0;border-radius:12px;transition:border-color .2s,box-shadow .2s,background .2s}
+.inp:focus-within{border-color:#1f6fae;background:#fff;box-shadow:0 0 0 4px rgba(31,111,174,.15)}
+.inp svg{width:20px;height:20px;margin-left:13px;flex:none;fill:none;stroke:#7b8da3;stroke-width:1.8;stroke-linecap:round}
+.inp input,.inp select{flex:1;min-width:0;border:0;background:transparent;outline:0;padding:13px 14px;font-size:16px;color:#12253d;font-family:inherit}
+.inp .eye{padding:0 14px;cursor:pointer;opacity:.7;user-select:none}
+.info{background:#eaf3fc;border:1px solid #cfe2f6;color:#1d5a92;font-size:14px;border-radius:12px;padding:10px 14px;margin-bottom:16px}
+.btn-main{position:relative;overflow:hidden;width:100%;border:0;border-radius:13px;padding:14px;font-size:17px;font-weight:700;color:#fff;cursor:pointer;font-family:inherit;
+  background:linear-gradient(135deg,#1f7cc4,#14568f);box-shadow:0 8px 20px rgba(20,86,143,.4);transition:transform .15s,box-shadow .2s}
+.btn-main:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(20,86,143,.5)}
+.btn-main:active{transform:translateY(0) scale(.99)}
+.btn-main:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 4s ease-in-out infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.help{margin:16px 0 0;font-size:13.5px;color:#7a8ba0;text-align:center}
+.mini-switch{display:none;margin-top:14px;text-align:center;font-size:14px;color:#64748b}
+.mini-switch a{color:#1f6fae;font-weight:700;text-decoration:none}
+.reg-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.reg-grid .full{grid-column:1/-1}
+#authStage #register-box .fld{margin-bottom:10px}
+#authStage #register-box .inp input,#authStage #register-box .inp select{padding:10px 12px;font-size:15px}
+#authStage #register-box .pane-sub{margin-bottom:14px}
+.ov{position:absolute;top:0;left:50%;width:50%;height:100%;z-index:5;overflow:hidden;color:#fff;transition:transform .75s cubic-bezier(.77,0,.18,1);
+  background:linear-gradient(160deg,#0f2f4f 0%,#0b2240 60%,#102b52 100%)}
+.ov:before,.ov:after{content:"";position:absolute;border-radius:50%;border:2px solid rgba(125,211,252,.18)}
+.ov:before{width:420px;height:420px;right:-160px;bottom:-170px;animation:ring 12s ease-in-out infinite}
+.ov:after{width:260px;height:260px;left:-90px;top:-80px;animation:ring 15s ease-in-out infinite reverse}
+@keyframes ring{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.1) rotate(25deg)}}
+.auth-card.reg .ov{transform:translateX(-100%)}
+.ov-in{position:absolute;inset:0;padding:0 52px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .45s .15s,transform .6s}
+.ov-in h3{margin:0 0 12px;font-size:32px;font-weight:700}
+.ov-in p{margin:0 0 26px;font-size:16px;line-height:1.55;color:#c7dcf2}
+.ov-in small{margin-top:16px;color:#8fb0d3;font-size:13px}
+.ov-reg{opacity:0;transform:translateX(30px);pointer-events:none}
+.auth-card.reg .ov-login{opacity:0;transform:translateX(-30px);pointer-events:none}
+.auth-card.reg .ov-reg{opacity:1;transform:none;pointer-events:auto}
+.btn-ghost{border:2px solid rgba(255,255,255,.85);background:transparent;color:#fff;border-radius:999px;padding:11px 34px;font-size:15px;font-weight:700;letter-spacing:.12em;cursor:pointer;font-family:inherit;transition:background .2s,color .2s,transform .15s}
+.btn-ghost:hover{background:#fff;color:#0f2f4f;transform:translateY(-2px)}
+.auth-stage:has(#registerGuruWrapper.hidden) .ov-register{display:none}
+.ov-siswa{display:none}
+.auth-stage:has(#registerGuruWrapper.hidden) .ov-siswa{display:block}
+.auth-foot{font-size:13px;color:#9fbddc;text-align:center}
+@media (max-width:820px){
+  .auth-card{height:auto}
+  #authStage #login-box,#authStage #register-box{position:relative;width:100%;height:auto;padding:30px 24px;transform:none!important;display:flex;transition:opacity .4s}
+  #authStage #register-box,#authStage .auth-card.reg #login-box{display:none}
+  #authStage .auth-card.reg #register-box{display:flex}
+  .ov{display:none}
+  .mini-switch{display:block}
+  #registerGuruWrapper.hidden{display:none}
+  .auth-chip{display:none}
+  .auth-brand h1{font-size:24px}
+  .pane-title{font-size:28px}
+  .reg-grid{grid-template-columns:1fr}
+}
+.auth-splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;
+  background:radial-gradient(900px 600px at 50% 40%,#13508f 0%,#06152b 70%);color:#fff;text-align:center}
+.auth-splash.show{opacity:1;visibility:visible}
+.sp-in img{display:block;margin:0 auto;width:92px;height:92px;object-fit:contain;animation:pulseGlow 1.4s ease-in-out infinite;filter:drop-shadow(0 6px 18px rgba(56,189,248,.6))}
+.sp-in h2{margin:14px 0 2px;font-size:30px;letter-spacing:.2em}
+.sp-in p{margin:0 0 18px;color:#bcd6f0}
+.sp-bar{width:240px;height:6px;margin:0 auto;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.sp-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#7dd3fc)}
+.auth-splash.show .sp-bar i{animation:load 1.15s ease-out forwards}
+@keyframes load{to{width:100%}}
+@media (prefers-reduced-motion:reduce){.auth-stage *,.auth-splash *{animation:none!important;transition-duration:.01ms!important}}
+
+</style>
 </head>
 <body class="bg-gray-100 flex items-center justify-center min-h-screen">
 
-  <!-- ================= LOGIN BOX ================= -->
-  <div id="login-box"
-    class="bg-white shadow-2xl rounded-2xl p-8 max-w-md w-full border border-gray-100">
+  <!-- ================= LOGIN & REGISTRASI (gaya Dapodik, versi Rakumaku) ================= -->
+  <div id="authStage" class="auth-stage">
+    <script>try{if(localStorage.getItem("userId"))document.getElementById("authStage").classList.add("auth-skip");}catch(e){}</script>
 
-    <!-- LOGO -->
-    <div class="flex justify-center mb-4">
-
-      <img
-        src="https://lh3.googleusercontent.com/d/1JorPSKbAIaA5K_tF2hsh-pD_8eL70rRa"
-        alt="Logo Aplikasi"
-        class="h-20 w-auto drop-shadow-md">
-
+    <div class="auth-bg" aria-hidden="true">
+      <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+      <svg class="wave w1" viewBox="0 0 2880 400" preserveAspectRatio="none"><path d="M0,150.0 L30,161.3 L60,170.9 L90,177.5 L120,180.4 L150,179.7 L180,176.0 L210,170.6 L240,164.6 L270,159.3 L300,155.1 L330,152.2 L360,150.0 L390,147.8 L420,144.9 L450,140.7 L480,135.4 L510,129.4 L540,124.0 L570,120.3 L600,119.6 L630,122.5 L660,129.1 L690,138.7 L720,150.0 L750,161.3 L780,170.9 L810,177.5 L840,180.4 L870,179.7 L900,176.0 L930,170.6 L960,164.6 L990,159.3 L1020,155.1 L1050,152.2 L1080,150.0 L1110,147.8 L1140,144.9 L1170,140.7 L1200,135.4 L1230,129.4 L1260,124.0 L1290,120.3 L1320,119.6 L1350,122.5 L1380,129.1 L1410,138.7 L1440,150.0 L1470,161.3 L1500,170.9 L1530,177.5 L1560,180.4 L1590,179.7 L1620,176.0 L1650,170.6 L1680,164.6 L1710,159.3 L1740,155.1 L1770,152.2 L1800,150.0 L1830,147.8 L1860,144.9 L1890,140.7 L1920,135.4 L1950,129.4 L1980,124.0 L2010,120.3 L2040,119.6 L2070,122.5 L2100,129.1 L2130,138.7 L2160,150.0 L2190,161.3 L2220,170.9 L2250,177.5 L2280,180.4 L2310,179.7 L2340,176.0 L2370,170.6 L2400,164.6 L2430,159.3 L2460,155.1 L2490,152.2 L2520,150.0 L2550,147.8 L2580,144.9 L2610,140.7 L2640,135.4 L2670,129.4 L2700,124.0 L2730,120.3 L2760,119.6 L2790,122.5 L2820,129.1 L2850,138.7 L2880,150.0 L2880,400 L0,400 Z"/></svg>
+      <svg class="wave w2" viewBox="0 0 2880 400" preserveAspectRatio="none"><path d="M0,232.3 L30,230.0 L60,225.5 L90,219.4 L120,212.5 L150,205.5 L180,199.2 L210,193.8 L240,189.5 L270,186.4 L300,184.1 L330,182.3 L360,180.4 L390,178.0 L420,175.0 L450,171.2 L480,166.8 L510,162.2 L540,158.0 L570,154.8 L600,153.3 L630,154.0 L660,157.3 L690,163.1 L720,171.4 L750,181.4 L780,192.4 L810,203.5 L840,213.8 L870,222.4 L900,228.6 L930,231.9 L960,232.3 L990,230.0 L1020,225.5 L1050,219.4 L1080,212.5 L1110,205.5 L1140,199.2 L1170,193.8 L1200,189.5 L1230,186.4 L1260,184.1 L1290,182.3 L1320,180.4 L1350,178.0 L1380,175.0 L1410,171.2 L1440,166.8 L1470,162.2 L1500,158.0 L1530,154.8 L1560,153.3 L1590,154.0 L1620,157.3 L1650,163.1 L1680,171.4 L1710,181.4 L1740,192.4 L1770,203.5 L1800,213.8 L1830,222.4 L1860,228.6 L1890,231.9 L1920,232.3 L1950,230.0 L1980,225.5 L2010,219.4 L2040,212.5 L2070,205.5 L2100,199.2 L2130,193.8 L2160,189.5 L2190,186.4 L2220,184.1 L2250,182.3 L2280,180.4 L2310,178.0 L2340,175.0 L2370,171.2 L2400,166.8 L2430,162.2 L2460,158.0 L2490,154.8 L2520,153.3 L2550,154.0 L2580,157.3 L2610,163.1 L2640,171.4 L2670,181.4 L2700,192.4 L2730,203.5 L2760,213.8 L2790,222.4 L2820,228.6 L2850,231.9 L2880,232.3 L2880,400 L0,400 Z"/></svg>
+      <svg class="wave w3" viewBox="0 0 2880 400" preserveAspectRatio="none"><path d="M0,243.6 L30,234.9 L60,229.5 L90,226.9 L120,225.0 L150,221.9 L180,217.6 L210,213.9 L240,213.9 L270,219.9 L300,231.4 L330,245.5 L360,257.4 L390,263.3 L420,261.5 L450,253.8 L480,243.6 L510,234.9 L540,229.5 L570,226.9 L600,225.0 L630,221.9 L660,217.6 L690,213.9 L720,213.9 L750,219.9 L780,231.4 L810,245.5 L840,257.4 L870,263.3 L900,261.5 L930,253.8 L960,243.6 L990,234.9 L1020,229.5 L1050,226.9 L1080,225.0 L1110,221.9 L1140,217.6 L1170,213.9 L1200,213.9 L1230,219.9 L1260,231.4 L1290,245.5 L1320,257.4 L1350,263.3 L1380,261.5 L1410,253.8 L1440,243.6 L1470,234.9 L1500,229.5 L1530,226.9 L1560,225.0 L1590,221.9 L1620,217.6 L1650,213.9 L1680,213.9 L1710,219.9 L1740,231.4 L1770,245.5 L1800,257.4 L1830,263.3 L1860,261.5 L1890,253.8 L1920,243.6 L1950,234.9 L1980,229.5 L2010,226.9 L2040,225.0 L2070,221.9 L2100,217.6 L2130,213.9 L2160,213.9 L2190,219.9 L2220,231.4 L2250,245.5 L2280,257.4 L2310,263.3 L2340,261.5 L2370,253.8 L2400,243.6 L2430,234.9 L2460,229.5 L2490,226.9 L2520,225.0 L2550,221.9 L2580,217.6 L2610,213.9 L2640,213.9 L2670,219.9 L2700,231.4 L2730,245.5 L2760,257.4 L2790,263.3 L2820,261.5 L2850,253.8 L2880,243.6 L2880,400 L0,400 Z"/></svg>
+      <i class="pt p1"></i><i class="pt p2"></i><i class="pt p3"></i><i class="pt p4"></i><i class="pt p5"></i><i class="pt p6"></i><i class="pt p7"></i><i class="pt p8"></i>
     </div>
 
-    <!-- TITLE -->
-    <h2 class="text-2xl font-bold text-center text-gray-800 mb-2">
-      Rapor Sekolah Kuningan
-    </h2>
+    <div class="auth-wrap">
+      <header class="auth-head">
+        <img class="auth-logo" id="authLogo" src="/logoRakumaku.png" alt="Logo Rakumaku"
+             data-fb="https://rakumaku27.imamularipin.workers.dev/logoRakumaku.png|https://lh3.googleusercontent.com/d/1MyYOtRU-naSBytLxLDgfSw8uBGU7WuRP"
+             onerror="var f=(this.dataset.fb||'').split('|').filter(Boolean);if(f.length){this.dataset.fb=f.slice(1).join('|');this.src=f[0];}else{this.style.visibility='hidden';}">
+        <div class="auth-brand">
+          <h1>RAKUMAKU</h1>
+          <p>Rapor Kurikulum Merdeka Kuningan</p>
+        </div>
+        <span class="auth-chip" id="authChip">Aplikasi Penilaian &amp; Rapor</span>
+      </header>
 
-    <p class="text-center text-sm text-gray-500 mb-6">
-      Silakan pilih role pengguna terlebih dahulu
-    </p>
+      <main class="auth-card" id="authCard">
 
-    <!-- PILIH LOGIN -->
-    <div class="mb-5">
+        <!-- PANEL LOGIN -->
+        <div id="login-box" class="pane pane-login">
+          <h2 class="pane-title">Masuk</h2>
+          <p class="pane-sub">Silakan masuk untuk melanjutkan</p>
 
-      <label class="text-sm font-semibold text-gray-700 mb-1 block">
-        Masuk Sebagai
-      </label>
+          <div class="seg" id="loginSeg" role="tablist" aria-label="Masuk sebagai">
+            <i class="seg-ind"></i>
+            <button type="button" class="on" data-v="guru" onclick="setLoginRole_('guru')">👨‍🏫 Guru / Admin</button>
+            <button type="button" data-v="siswa" onclick="setLoginRole_('siswa')">🎓 Siswa</button>
+          </div>
+          <select id="loginType" onchange="changeLoginMode()" class="sr-only" tabindex="-1" aria-hidden="true">
+            <option value="guru">👨‍🏫 Guru / Admin</option>
+            <option value="siswa">🎓 Siswa</option>
+          </select>
 
-      <select
-        id="loginType"
-        onchange="changeLoginMode()"
-        class="w-full border border-gray-300 px-4 py-3 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+          <label class="fld" for="userId">
+            <span>ID User</span>
+            <div class="inp">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+              <input type="password" id="userId" placeholder="Masukkan ID User" autocomplete="username" onkeydown="if(event.key==='Enter')handleLogin()">
+              <span id="eyeIcon" onclick="toggleUserId()" class="eye" title="Tampilkan / sembunyikan">👁️</span>
+            </div>
+          </label>
 
-        <option value="guru">👨‍🏫 Guru / Admin</option>
+          <div id="loginInfo" class="info">Masuk menggunakan IDUsers Guru / Admin</div>
 
-        <option value="siswa">🎓 Siswa</option>
+          <button class="btn-main" type="button" onclick="handleLogin()"><span>🔐 Masuk</span></button>
 
-      </select>
+          <p class="help">Lupa ID User? Hubungi admin sekolah.</p>
 
-    </div>
+          <div id="registerGuruWrapper" class="mini-switch">
+            <p>Anda Guru dan belum punya akun? <a href="#" onclick="showRegister();return false;">Daftar di sini</a></p>
+          </div>
+        </div>
 
-    <!-- INPUT LOGIN -->
-    <div class="relative mb-4">
+        <!-- PANEL REGISTRASI -->
+        <div id="register-box" class="pane pane-reg">
+          <h2 class="pane-title">Daftar Akun Baru</h2>
+          <p class="pane-sub">Isi data berikut, akun akan diperiksa admin</p>
+          <div class="reg-grid">
+            <label class="fld"><span>ID User</span><div class="inp"><input type="text" id="regIdUser" placeholder="Masukkan ID User" autocomplete="off"></div></label>
+            <label class="fld"><span>Role</span><div class="inp"><select id="regRole"><option value="guru">Guru</option><option value="admin">Admin</option></select></div></label>
+            <label class="fld full"><span>Nama</span><div class="inp"><input type="text" id="regNama" placeholder="Nama lengkap dengan gelar"></div></label>
+            <label class="fld"><span>Mata Pelajaran</span><div class="inp"><select id="regMapel"><option value="">-- Pilih Mapel --</option><option value="PADBP">PADBP</option><option value="PJOK">PJOK</option><option value="Semua">Semua</option></select></div></label>
+            <label class="fld"><span>Kelas</span><div class="inp"><select id="regKelas"><option value="">-- Pilih Kelas --</option><option value="1A">1A</option><option value="2A">2A</option><option value="3A">3A</option><option value="4A">4A</option><option value="5A">5A</option><option value="6A">6A</option><option value="1B">1B</option><option value="2B">2B</option><option value="3B">3B</option><option value="4B">4B</option><option value="5B">5B</option><option value="6B">6B</option><option value="Semua">Semua</option></select></div></label>
+            <label class="fld"><span>NIP</span><div class="inp"><input type="text" id="regNip" placeholder="NIP (opsional)"></div></label>
+            <label class="fld"><span>Email</span><div class="inp"><input type="email" id="regEmail" placeholder="Email aktif"></div></label>
+          </div>
+          <button class="btn-main" type="button" onclick="registerUser()"><span>📝 Daftar</span></button>
+          <div class="mini-switch"><p>Sudah punya akun? <a href="#" onclick="showLogin();return false;">Masuk</a></p></div>
+        </div>
 
-      <input
-        type="password"
-        id="userId"
-        placeholder="Masukkan ID User"
-        class="w-full border border-gray-300 px-4 py-3 pr-12 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
+        <!-- PANEL GESER (seperti Dapodik) -->
+        <aside class="ov">
+          <div class="ov-in ov-login">
+            <h3>Belum Terdaftar?</h3>
+            <p>Guru dapat membuat akun sendiri. Admin akan memeriksa data pendaftaran Anda.</p>
+            <button type="button" class="btn-ghost ov-register" onclick="showRegister()">REGISTRASI</button>
+            <small class="ov-siswa">Siswa masuk memakai NISN, tanpa registrasi.</small>
+          </div>
+          <div class="ov-in ov-reg">
+            <h3>Sudah Punya Akun?</h3>
+            <p>Masuk dengan ID User Anda untuk mulai mengelola nilai dan rapor.</p>
+            <button type="button" class="btn-ghost" onclick="showLogin()">MASUK</button>
+          </div>
+        </aside>
+      </main>
 
-      <!-- ICON MATA -->
-      <span
-        id="eyeIcon"
-        onclick="toggleUserId()"
-        class="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-500 text-lg">
-        👁️
-      </span>
-    </div>
-
-    <!-- INFO LOGIN -->
-    <div id="loginInfo"
-      class="bg-blue-50 border border-blue-100 text-blue-700 text-sm rounded-xl p-3 mb-4">
-      Masuk menggunakan IDUsers Guru / Admin
-    </div>
-
-    <!-- BUTTON LOGIN -->
-    <button
-      onclick="handleLogin()"
-      class="bg-blue-600 hover:bg-blue-700 transition-all duration-200 text-white font-semibold px-4 py-3 rounded-xl w-full shadow-md">
-      🔐 Masuk
-    </button>
-
-    <!-- REGISTER GURU -->
-    <div id="registerGuruWrapper">
-      <p class="mt-5 text-sm text-center text-gray-600">
-        Anda Guru dan belum punya akun?
-        <a href="#"
-          onclick="showRegister()"
-          class="text-blue-600 hover:underline font-semibold">
-          Daftar di sini
-        </a>
-      </p>
+      <footer class="auth-foot">Hak Cipta © 2026 Rakumaku · Rapor Kurikulum Merdeka Kuningan</footer>
     </div>
   </div>
 
-  <!-- REGISTER BOX -->
-  <div id="register-box" class="bg-white shadow-lg rounded-lg p-8 max-w-md w-full hidden">
-    <div class="flex justify-center mb-4">
-      <img src="https://lh3.googleusercontent.com/d/1MyYOtRU-naSBytLxLDgfSw8uBGU7WuRP"
-           alt="Logo Aplikasi" class="h-20 w-auto">
+  <!-- SPLASH SETELAH LOGIN -->
+  <div id="authSplash" class="auth-splash" aria-hidden="true">
+    <div class="sp-in">
+      <img src="/logoRakumaku.png" alt="" onerror="this.style.display='none'">
+      <h2>RAKUMAKU</h2>
+      <p>Menyiapkan aplikasi…</p>
+      <div class="sp-bar"><i></i></div>
     </div>
-    <h2 class="text-xl font-bold mb-4 text-center">Daftar Akun Baru</h2>
-
-    <label class="block mb-2">ID User</label>
-    <input type="text" id="regIdUser" class="border rounded w-full p-2 mb-3" placeholder="Masukkan ID User">
-
-    <label class="block mb-2">Nama</label>
-    <input type="text" id="regNama" class="border rounded w-full p-2 mb-3" placeholder="Masukkan Nama lengkap dengan gelar">
-
-    <label class="block mb-2">Role</label>
-    <select id="regRole" class="border rounded w-full p-2 mb-3">
-      <option value="guru">Guru</option>
-      <option value="admin">Admin</option>
-    </select>
-
-    <label class="block mb-1 font-semibold">Mata Pelajaran:</label>
-    <select id="regMapel" class="border rounded p-2 w-full mb-3">
-      <option value="">-- Pilih Mapel --</option>
-      <option value="PADBP">PADBP</option>
-      <option value="PJOK">PJOK</option>
-      <option value="Semua">Semua</option>
-    </select>
-
-    <label class="block mb-1 font-semibold">Kelas:</label>
-    <select id="regKelas" class="border rounded p-2 w-full mb-3">
-      <option value="">-- Pilih Kelas --</option>
-      <option value="1A">1A</option>
-      <option value="2A">2A</option>
-      <option value="3A">3A</option>
-      <option value="4A">4A</option>
-      <option value="5A">5A</option>
-      <option value="6A">6A</option>
-      <option value="1B">1B</option>
-      <option value="2B">2B</option>
-      <option value="3B">3B</option>
-      <option value="4B">4B</option>
-      <option value="5B">5B</option>
-      <option value="6B">6B</option>
-      <option value="Semua">Semua</option>
-    </select>
-
-    <label class="block mb-2">NIP</label>
-    <input type="text" id="regNip" class="border rounded w-full p-2 mb-3" placeholder="NIP (opsional)">
-    <label class="block mb-2">Email</label>
-    
-    <input type="email" id="regEmail"
-      class="border rounded w-full p-2 mb-3"
-      placeholder="Masukkan Email Aktif">
-
-    <button onclick="registerUser()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full">
-      Daftar
-    </button>
-    <p class="mt-4 text-sm text-center">
-      Sudah punya akun?
-      <a href="#" onclick="showLogin()" class="text-blue-600 hover:underline">Login</a>
-    </p>
   </div>
 
   <!-- App Content -->
@@ -2611,6 +2689,7 @@ function unggahAbsensi() {
       const userId = document.getElementById('userId').value.trim();
 
       if (!userId) {
+        authShake_();
         notifWarning("Masukkan ID Pengguna.");
         return;
       }
@@ -2624,6 +2703,7 @@ function unggahAbsensi() {
 
           // 🔒 USER TIDAK DITEMUKAN
           if (!user) {
+            authShake_();
             notifError("ID Pengguna tidak ditemukan!");
             return;
           }
@@ -2643,6 +2723,7 @@ function unggahAbsensi() {
           localStorage.setItem("nipUser", user.nip || "");
           
           // ================= TAMPILKAN APP =================
+          authSplash_();
           document.getElementById('login-box')
             ?.classList.add('hidden');
 
@@ -3231,6 +3312,8 @@ function unggahAbsensi() {
               ?.classList.add('hidden');
             document.getElementById('login-box')
               ?.classList.remove('hidden');
+            document.getElementById('authStage')?.classList.remove('auth-skip');
+            document.getElementById('authCard')?.classList.remove('reg');
             // reset input
             document.getElementById('userId').value = "";
             notifSukses("Berhasil logout 👋");
@@ -6113,28 +6196,50 @@ function cetakRaporKelas() {
 
   <script>
   function showRegister() {
-      const loginBox = document.getElementById('login-box');
-      const registerBox = document.getElementById('register-box');
-
-      loginBox.classList.add("animate-slideOutLeft");
-      setTimeout(() => {
-        loginBox.classList.add('hidden');
-        registerBox.classList.remove('hidden');
-        registerBox.classList.add("animate-slideInRight");
-      }, 400);
-    }
+    document.getElementById('authCard')?.classList.add('reg');
+    setTimeout(function(){ document.getElementById('regIdUser')?.focus({preventScroll:true}); }, 700);
+  }
 
   function showLogin() {
-      const loginBox = document.getElementById('login-box');
-      const registerBox = document.getElementById('register-box');
+    document.getElementById('authCard')?.classList.remove('reg');
+    setTimeout(function(){ document.getElementById('userId')?.focus({preventScroll:true}); }, 700);
+  }
 
-      registerBox.classList.add("animate-slideOutRight");
-      setTimeout(() => {
-        registerBox.classList.add('hidden');
-        loginBox.classList.remove('hidden');
-        loginBox.classList.add("animate-slideInLeft");
-      }, 400);
+  /* segmen peran: Guru/Admin atau Siswa (tetap memakai <select id=loginType>) */
+  function setLoginRole_(v) {
+    var sel = document.getElementById('loginType');
+    if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); }
+    var seg = document.getElementById('loginSeg');
+    seg.classList.toggle('siswa', v === 'siswa');
+    seg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); });
+  }
+  function authShake_() {
+    var c = document.getElementById('authCard'); if (!c) return;
+    c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+  }
+  function authSplash_() {
+    var sp = document.getElementById('authSplash'); if (!sp) return;
+    sp.classList.remove('show'); void sp.offsetWidth; sp.classList.add('show');
+    setTimeout(function () { sp.classList.remove('show'); }, 1250);
+  }
+  /* nama sekolah di kepala halaman login (dari cache identitas) + kartu miring halus mengikuti kursor */
+  (function () {
+    try {
+      var d = JSON.parse(localStorage.getItem('identitasSekolah') || 'null');
+      if (d && d['Nama Sekolah']) {
+        document.getElementById('authChip').textContent = d['Nama Sekolah'] + (d['Tahun Ajaran'] ? ' · ' + d['Tahun Ajaran'] : '');
+      }
+    } catch (e) {}
+    var card = document.getElementById('authCard');
+    if (card && window.matchMedia('(hover:hover) and (pointer:fine)').matches && !window.matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      var st = document.getElementById('authStage');
+      st.addEventListener('mousemove', function (e) {
+        var x = (e.clientX / window.innerWidth - .5), y = (e.clientY / window.innerHeight - .5);
+        card.style.transform = 'perspective(1400px) rotateY(' + (x * 3) + 'deg) rotateX(' + (-y * 2.4) + 'deg)';
+      });
+      st.addEventListener('mouseleave', function () { card.style.transform = ''; });
     }
+  })();
 
   let pendingUser = null;
   function registerUser() {
