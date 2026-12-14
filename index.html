@@ -29,7 +29,7 @@
     getAllSiswa: 1, addSiswa: 1, updateSiswa: 1, deleteSiswa: 1, processUploadSiswa: 1, uploadFotoSiswa: 1,
     tambahMapel: 1, hapusMapel: 1, clearIsiMapel: 1, syncDataSiswaToMapel: 1, processUploadData: 1,
     saveBatchNilai: 1, saveOrUpdateData: 1, getSiswaByKelas: 1, exportExcel: 1,
-    getRaporSiswa: 1, getRaporSaya: 1, getStatusSemester: 1, buatBackupJson: 1, tutupSemester: 1, pulihkanBackupJson: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1, getRingkasKelengkapanLogin: 1, getBerandaStat: 1,
+    getRaporSiswa: 1, getRaporSaya: 1, getStatusSemester: 1, setMaintenance: 1, buatBackupJson: 1, tutupSemester: 1, pulihkanBackupJson: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1, getRingkasKelengkapanLogin: 1, getBerandaStat: 1,
     getMapelPesananGuru: 1, getPesanMapel: 1,
     getAllUsers: 1, updateUser: 1, deleteUser: 1, saveAllUsers: 1,
     processUploadIdentitas: 1, updateIdentitasSekolah: 1, updateAppInfo: 1,
@@ -59,13 +59,16 @@
             method: "POST",
             // text/plain = "simple request", tidak memicu preflight CORS
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ fn: name, args: args }),
+            body: JSON.stringify({ fn: name, args: args, uid: localStorage.getItem("userId") || "" }),
             redirect: "follow"
           })
             .then(function (r) { return r.json(); })
             .then(function (res) {
               if (res && res.ok) { if (onOk) onOk(res.result); }
-              else { throw new Error((res && res.error) || "Server error"); }
+              else {
+                if (res && String(res.error).indexOf("MAINTENANCE") === 0 && window.mtCek) window.mtCek();
+                throw new Error((res && res.error) || "Server error");
+              }
             })
             .catch(function (err) {
               if (onFail) onFail(err);
@@ -826,6 +829,8 @@
         <button type="button" onclick="showTab('users')" id="tabUsers" class="nav-item bg-gray-300"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.8-5.5 6.5-5.5s6.5 1.9 6.5 5.5"/><path d="M16 4.7a3.5 3.5 0 010 6.6M18.5 14.8c1.8.8 3 2.4 3 5.2"/></svg><span>Pengguna</span></button>
         <button type="button" onclick="showTab('appinfo')" id="tabAppInfo" class="nav-item bg-gray-300 hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg><span>Info Aplikasi</span></button>
         </nav>
+
+        <button type="button" id="mtTombol" onclick="mtAtur()" class="hidden" style="margin:0 12px 8px;padding:10px;border-radius:8px;background:#d97706;color:#fff;font-weight:700">🛠️ Maintenance</button>
 
         <button type="button" onclick="logout()" class="sb-logout">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.6a8 8 0 1011.4 0"/></svg>
@@ -10557,47 +10562,6 @@ function inisialisasiAppInfo() {
       if (document.getElementById("appDeveloper")) document.getElementById("appDeveloper").value = response["Developer"] || "";
       if (document.getElementById("appStatus")) document.getElementById("appStatus").value = response["Status"] || "Online";
 
-      // Normalisasi teks status menjadi huruf kecil agar aman dari typo huruf besar/kecil
-      var currentStatus = response["Status"] ? response["Status"].toString().toLowerCase().trim() : "online";
-      
-      // Mendeteksi variable roleLogin bawaan aplikasi Anda secara aman
-      var rolePenggunaAsli = "";
-      if (typeof roleLogin !== 'undefined' && roleLogin) {
-        rolePenggunaAsli = roleLogin.toString().toLowerCase().trim();
-      }
-
-      // Jalankan logika jika status di spreadsheet adalah maintenance atau offline
-      if (currentStatus === "maintenance" || currentStatus === "offline") {
-        
-        // KONDISI A: SEBELUM LOGIN (role login masih kosong)
-        if (rolePenggunaAsli === "" || rolePenggunaAsli === "undefined") {
-          if (!hasShownLoginMaintenancePopup) {
-            hasShownLoginMaintenancePopup = true; 
-            setTimeout(function() {
-              tampilkanPopupMaintenance(
-                "Perhatian: Sistem Dalam Perawatan", 
-                "Halo! Aplikasi <b>RakumaKu</b> saat ini sedang dalam optimalisasi berkala oleh Developer.<br><br>Anda tetap dapat masuk ke sistem dengan menutup popup ini, namun mohon perhatikan status pengerjaan data Anda."
-              );
-            }, 800);
-          }
-        } 
-        // KONDISI B: SETELAH LOGIN SUKSES (User terdeteksi sebagai 'guru' atau 'siswa')
-        else {
-          // Jika Admin/Superadmin yang login, lolos tanpa popup (Bypass)
-          if (rolePenggunaAsli === "admin" || rolePenggunaAsli === "superadmin") {
-            console.log("🔓 Bypass Admin aktif.");
-            return;
-          }
-          
-          // Jika Guru (seperti Ibu Lia Yuliana) yang login, tembak kembali popup peringatan di dashboard
-          setTimeout(function() {
-            tampilkanPopupMaintenance(
-              "🛠️ Mode Perawatan Aktif", 
-              "Halo Bapak/Ibu Guru dan Siswa, saat ini aplikasi sedang dalam proses optimalisasi atau perawatan berkala.<br><br><b style='color:#dc2626;'>Mohon tidak melakukan manipulasi, pengeditan, atau input data nilai terlebih dahulu</b> untuk menghindari data hilang atau tidak tersimpan."
-            );
-          }, 1500);
-        }
-      }
     })
     .withFailureHandler(function(err) {
       console.error("❌ Gagal mengambil info aplikasi:", err);
@@ -10779,6 +10743,103 @@ window.addEventListener('load', function() {
       navigator.serviceWorker.register("/sw.js").catch(function () {});
     });
   }
+</script>
+<!-- ===================== MODE MAINTENANCE ===================== -->
+<style>
+  #mtLayar { position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 23, 42, .94); }
+  #mtLayar > div { background: #fff; color: #1f2937; border-radius: 16px; padding: 28px; max-width: 420px; width: 100%; text-align: center; }
+  #mtPita { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99999; display: none; padding: 10px 16px; text-align: center; font-weight: 700; font-size: 14px; color: #fff; background: #b45309; }
+  #mtLayar button { margin: 6px 4px 0; padding: 9px 18px; border-radius: 8px; font-weight: 700; }
+</style>
+<div id="mtLayar" role="alertdialog" aria-modal="true" aria-labelledby="mtJudul">
+  <div>
+    <div style="font-size:52px">🛠️</div>
+    <h2 id="mtJudul" style="font-size:20px;font-weight:800;margin:6px 0">Aplikasi Sedang Maintenance</h2>
+    <p id="mtPesan" style="white-space:pre-line"></p>
+    <p id="mtSelesai" style="margin-top:8px;font-weight:700"></p>
+    <p style="margin-top:8px;font-size:13px;color:#6b7280">Jangan tutup halaman bila ada isian yang belum disimpan. Layar ini hilang sendiri setelah perawatan selesai.</p>
+    <button type="button" onclick="mtCek()" style="background:#2563eb;color:#fff">Cek lagi</button>
+    <button type="button" onclick="if (confirm('Keluar dari aplikasi? Isian yang belum disimpan akan hilang.')) { localStorage.clear(); location.reload(); }" style="background:#e5e7eb">Keluar</button>
+  </div>
+</div>
+<div id="mtPita" role="status"></div>
+<script>
+(function () {
+  let info = { status: "normal" };
+  let batas = 0;   // waktu mulai maintenance menurut jam perangkat ini
+
+  const peran = () => (localStorage.getItem("roleUser") || "").toLowerCase();
+  const sudahLogin = () => !!localStorage.getItem("userId") && !document.getElementById("app")?.classList.contains("hidden");
+
+  function gambar() {
+    const layar = document.getElementById("mtLayar"), pita = document.getElementById("mtPita");
+    const app = document.getElementById("app");
+    const supera = sudahLogin() && peran() === "superadmin";
+    document.getElementById("mtTombol")?.classList.toggle("hidden", !supera);
+
+    const sisa = Math.max(0, Math.ceil((batas - Date.now()) / 1000));
+    if (info.status === "segera" && sisa === 0) info.status = "aktif";
+
+    const kunci = info.status === "aktif" && sudahLogin() && !supera;
+    layar.style.display = kunci ? "flex" : "none";
+    if (app) app.inert = kunci;   // tombol & keyboard ikut terkunci
+
+    let teks = "";
+    if (info.status === "segera") {
+      teks = "⏳ Maintenance dimulai dalam " + Math.floor(sisa / 60) + ":" + String(sisa % 60).padStart(2, "0") + ". Segera simpan pekerjaan Anda.";
+    } else if (info.status === "aktif" && !kunci) {
+      teks = supera ? "🛠️ Maintenance AKTIF: pengguna lain terkunci." : "🛠️ Aplikasi sedang maintenance. Silakan coba lagi nanti.";
+    }
+    pita.textContent = teks;
+    pita.style.display = teks ? "block" : "none";
+
+    document.getElementById("mtPesan").textContent = info.pesan || "Mohon tunggu sebentar, kami sedang melakukan perbaikan.";
+    document.getElementById("mtSelesai").textContent = info.selesai ? "Perkiraan selesai: " + info.selesai : "";
+  }
+
+  function terima(d) {
+    info = d || { status: "normal" };
+    batas = Date.now() + (info.sisaDetik || 0) * 1000;
+    if (info.status === "aktif" && typeof Swal !== "undefined" && peran() !== "superadmin") Swal.close();
+    gambar();
+  }
+
+  window.mtCek = function () {
+    google.script.run.withSuccessHandler(terima).withFailureHandler(function () {}).getStatusMaintenance();
+  };
+
+  window.mtAtur = async function () {
+    const menyala = info.status !== "normal";
+    const jawab = await Swal.fire(menyala ? {
+      title: "Akhiri maintenance?",
+      text: "Semua pengguna bisa memakai aplikasi lagi.",
+      icon: "question", showCancelButton: true, confirmButtonText: "Akhiri", cancelButtonText: "Batal"
+    } : {
+      title: "Mulai Maintenance",
+      html:
+        '<select id="mtMenit" class="swal2-select" style="width:80%"><option value="5">Mulai dalam 5 menit</option><option value="2">Mulai dalam 2 menit</option><option value="10">Mulai dalam 10 menit</option><option value="0">Sekarang juga</option></select>' +
+        '<textarea id="mtIsi" class="swal2-textarea" maxlength="300" placeholder="Pesan untuk pengguna (opsional)"></textarea>' +
+        '<input id="mtKira" class="swal2-input" maxlength="80" placeholder="Perkiraan selesai, mis. pukul 15.00">',
+      showCancelButton: true, confirmButtonText: "Mulai", cancelButtonText: "Batal",
+      preConfirm: () => ({
+        aktif: true,
+        menit: document.getElementById("mtMenit").value,
+        pesan: document.getElementById("mtIsi").value,
+        selesai: document.getElementById("mtKira").value
+      })
+    });
+    if (!jawab.isConfirmed) return;
+    google.script.run
+      .withSuccessHandler(function (d) { terima(d); notifSukses(menyala ? "Maintenance diakhiri" : "Maintenance dijadwalkan"); })
+      .withFailureHandler(function (e) { notifError("Gagal: " + (e.message || e)); })
+      .setMaintenance(menyala ? { aktif: false } : jawab.value);
+  };
+
+  setInterval(gambar, 1000);
+  setInterval(function () { if (!document.hidden) mtCek(); }, 45000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) mtCek(); });
+  window.addEventListener("load", mtCek);
+})();
 </script>
 </body>
 </html>
