@@ -10748,9 +10748,21 @@ window.addEventListener('load', function() {
 <style>
   #mtLayar { position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 23, 42, .94); }
   #mtLayar > div { background: #fff; color: #1f2937; border-radius: 16px; padding: 28px; max-width: 420px; width: 100%; text-align: center; }
-  #mtPita { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99999; display: none; padding: 10px 16px; text-align: center; font-weight: 700; font-size: 14px; color: #fff; background: #b45309; }
+  #mtPita { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100000; display: none; padding: 10px 0; overflow: hidden; white-space: nowrap; font-weight: 700; font-size: 14px; color: #fff; background: #b45309; }
   #mtLayar button { margin: 6px 4px 0; padding: 9px 18px; border-radius: 8px; font-weight: 700; transition: transform .15s ease, box-shadow .15s ease; }
   #mtLayar button:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15, 23, 42, .2); }
+
+  /* ---------- teks berjalan ---------- */
+  /* beri ruang agar pita tidak menutupi tombol Keluar dan isi paling bawah */
+  html.mt-ada #app .sb-logout { margin-bottom: 40px; }
+  html.mt-ada #app main { padding-bottom: 56px; }
+  #mtJalan { display: inline-block; padding-left: 100%; animation: mtGeser 20s linear infinite; }
+  #mtPita:hover #mtJalan { animation-play-state: paused; }
+  @keyframes mtGeser { to { transform: translateX(-100%); } }
+  @media (prefers-reduced-motion: reduce) {
+    #mtPita { white-space: normal; text-align: center; }
+    #mtJalan { animation: none; padding: 0 16px; }
+  }
 
   /* ---------- animasi layar maintenance ---------- */
   #mtLayar { animation: mtPudar .35s ease both; }
@@ -10792,7 +10804,7 @@ window.addEventListener('load', function() {
     <button type="button" onclick="mtKeluar()" style="background:#e5e7eb">Keluar</button>
   </div>
 </div>
-<div id="mtPita" role="status"></div>
+<div id="mtPita" role="marquee"><span id="mtJalan"></span></div>
 <script>
 (function () {
   let info = { status: "normal" };
@@ -10817,11 +10829,20 @@ window.addEventListener('load', function() {
     let teks = "";
     if (info.status === "segera") {
       teks = "⏳ Maintenance dimulai dalam " + Math.floor(sisa / 60) + ":" + String(sisa % 60).padStart(2, "0") + ". Segera simpan pekerjaan Anda.";
-    } else if (info.status === "aktif" && !kunci) {
+    } else if (info.status === "aktif") {
       teks = supera ? "🛠️ Maintenance AKTIF: pengguna lain terkunci." : "🛠️ Aplikasi sedang maintenance. Silakan coba lagi nanti.";
     }
-    pita.textContent = teks;
+    if (teks) {
+      if (info.pesan) teks += "   •   📢 " + info.pesan.replace(/\s+/g, " ");
+      if (info.selesai) teks += "   •   🕒 Perkiraan selesai: " + info.selesai;
+    }
+    const jalan = document.getElementById("mtJalan");
+    jalan.textContent = teks;
+    // teks panjang diberi waktu lebih lama agar kecepatannya tetap nyaman dibaca
+    const durasi = Math.max(18, Math.ceil(teks.length / 20) * 4) + "s";
+    if (jalan.style.animationDuration !== durasi) jalan.style.animationDuration = durasi;
     pita.style.display = teks ? "block" : "none";
+    document.documentElement.classList.toggle("mt-ada", !!teks);
 
     document.getElementById("mtPesan").textContent = info.pesan || "Mohon tunggu sebentar, kami sedang melakukan perbaikan.";
     document.getElementById("mtSelesai").textContent = info.selesai ? "Perkiraan selesai: " + info.selesai : "";
