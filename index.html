@@ -10372,6 +10372,12 @@ function simpanPesanMapel() {
 // LOAD TABEL PESAN MAPEL
 // ===============================
 function loadTabelPesanMapel() {
+  // hanya minta data bila staf sudah login dan tab Pesan Mapel sedang dibuka
+  const tab = document.getElementById("tab-content-pesanmapel");
+  const peran = (localStorage.getItem("roleUser") || "").toLowerCase();
+  if (!localStorage.getItem("userId") || !peran || peran === "siswa") return;
+  if (document.hidden || !tab || tab.classList.contains("hidden")) return;
+
   google.script.run
     .withSuccessHandler(data => {
       const tbody = document.getElementById("tabelPesanMapel");
@@ -10830,12 +10836,8 @@ window.addEventListener('load', function() {
     let teks = "";
     if (info.status === "segera") {
       teks = "⏳ Maintenance dimulai dalam " + Math.floor(sisa / 60) + ":" + String(sisa % 60).padStart(2, "0") + ". Segera simpan pekerjaan Anda.";
-    } else if (info.status === "aktif") {
+    } else if (info.status === "aktif" && !kunci) {
       teks = supera ? "🛠️ Maintenance AKTIF: pengguna lain terkunci." : "🛠️ Aplikasi sedang maintenance. Silakan coba lagi nanti.";
-    }
-    if (teks) {
-      if (info.pesan) teks += "   •   📢 " + info.pesan.replace(/\s+/g, " ");
-      if (info.selesai) teks += "   •   🕒 Perkiraan selesai: " + info.selesai;
     }
     const jalan = document.getElementById("mtJalan");
     jalan.textContent = teks;
