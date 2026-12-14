@@ -10753,13 +10753,6 @@ window.addEventListener('load', function() {
   #mtLayar button:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15, 23, 42, .2); }
 
   /* ---------- teks berjalan ---------- */
-  .mt-berjalan { margin-top: 8px; overflow: hidden; white-space: nowrap; font-size: 13px; color: #6b7280; }
-  .mt-berjalan span { display: inline-block; padding-left: 100%; animation: mtGeser 16s linear infinite; }
-  .mt-berjalan:hover span { animation-play-state: paused; }
-  @media (prefers-reduced-motion: reduce) {
-    .mt-berjalan { white-space: normal; }
-    .mt-berjalan span { animation: none; padding-left: 0; }
-  }
   /* beri ruang agar pita tidak menutupi tombol Keluar dan isi paling bawah */
   html.mt-ada #app .sb-logout { margin-bottom: 40px; }
   html.mt-ada #app main { padding-bottom: 56px; }
@@ -10774,13 +10767,6 @@ window.addEventListener('load', function() {
   /* ---------- animasi layar maintenance ---------- */
   #mtLayar { animation: mtPudar .35s ease both; }
   #mtLayar > div { animation: mtNaik .5s cubic-bezier(.2, .8, .2, 1) both; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); }
-  .mt-ikon { position: relative; width: 92px; height: 92px; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #fff7ed; }
-  .mt-ikon::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 3px solid #fde68a; border-top-color: #d97706; animation: mtPutar 2.4s linear infinite; }
-  .mt-ikon span { font-size: 46px; animation: mtAyun 2.4s ease-in-out infinite; }
-  .mt-titik { margin: 10px 0 2px; }
-  .mt-titik i { display: inline-block; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: #d97706; animation: mtDenyut 1.2s ease-in-out infinite; }
-  .mt-titik i:nth-child(2) { animation-delay: .2s; }
-  .mt-titik i:nth-child(3) { animation-delay: .4s; }
 
   /* ---------- SweetAlert2 untuk maintenance (tampil di atas layar kunci) ---------- */
   .swal2-container.mt-swal { z-index: 100001 !important; }
@@ -10792,21 +10778,17 @@ window.addEventListener('load', function() {
   @keyframes mtNaik   { from { opacity: 0; transform: translateY(28px) scale(.96); } to { opacity: 1; transform: none; } }
   @keyframes mtMuncul { from { opacity: 0; transform: translateY(18px) scale(.9); } to { opacity: 1; transform: none; } }
   @keyframes mtHilang { to { opacity: 0; transform: translateY(10px) scale(.96); } }
-  @keyframes mtPutar  { to { transform: rotate(360deg); } }
-  @keyframes mtAyun   { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
-  @keyframes mtDenyut { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
   @media (prefers-reduced-motion: reduce) {
-    #mtLayar, #mtLayar > div, .mt-ikon::before, .mt-ikon span, .mt-titik i, .mt-masuk, .mt-pergi { animation-duration: .01s; animation-iteration-count: 1; }
+    #mtLayar, #mtLayar > div, .mt-masuk, .mt-pergi { animation-duration: .01s; animation-iteration-count: 1; }
   }
 </style>
 <div id="mtLayar" role="alertdialog" aria-modal="true" aria-labelledby="mtJudul">
   <div>
-    <div class="mt-ikon" aria-hidden="true"><span>🛠️</span></div>
+    <div style="font-size:52px">🛠️</div>
     <h2 id="mtJudul" style="font-size:20px;font-weight:800;margin:6px 0">Aplikasi Sedang Maintenance</h2>
     <p id="mtPesan" style="white-space:pre-line"></p>
     <p id="mtSelesai" style="margin-top:8px;font-weight:700"></p>
-    <div class="mt-titik" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="mt-berjalan"><span>Jangan tutup halaman bila ada isian yang belum disimpan. Layar ini hilang sendiri setelah perawatan selesai.</span></div>
+    <p style="margin-top:8px;font-size:13px;color:#6b7280">Jangan tutup halaman bila ada isian yang belum disimpan. Layar ini hilang sendiri setelah perawatan selesai.</p>
     <button type="button" onclick="mtCek()" style="background:#2563eb;color:#fff">Cek lagi</button>
     <button type="button" onclick="mtKeluar()" style="background:#e5e7eb">Keluar</button>
   </div>
@@ -10836,7 +10818,7 @@ window.addEventListener('load', function() {
     let teks = "";
     if (info.status === "segera") {
       teks = "⏳ Maintenance dimulai dalam " + Math.floor(sisa / 60) + ":" + String(sisa % 60).padStart(2, "0") + ". Segera simpan pekerjaan Anda.";
-    } else if (info.status === "aktif" && !kunci) {
+    } else if (info.status === "aktif") {
       teks = supera ? "🛠️ Maintenance AKTIF: pengguna lain terkunci." : "🛠️ Aplikasi sedang maintenance. Silakan coba lagi nanti.";
     }
     if (teks) {
