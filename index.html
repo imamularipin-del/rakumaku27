@@ -334,6 +334,23 @@
     /* tabel */
     #app main thead, #app main thead.bg-blue-600 { background-color: #e6edf4; color: #2a3f55; }
     #app main thead th { font-weight: 600; white-space: nowrap; border-bottom: 2px solid #c6d3e0; }
+    /* ===== penanda tab Nilai: hijau = terisi, kuning = belum, merah = nilai tanpa TP ===== */
+    #app #tabelNilai td.td-tp input.nl-isi   { background-color: #e3f5e9; border: 1px solid #2e8b57; color: #14532d; -webkit-text-fill-color: #14532d; font-weight: 600; }
+    #app #tabelNilai td.td-tp input.nl-belum { background-color: #fff6d6; border: 2px dashed #d97706; }
+    #app #tabelNilai td.td-tp input.nl-belum::placeholder { color: #92400e; -webkit-text-fill-color: #92400e; font-size: 12px; }
+    #app #tabelNilai td.td-tp input.nl-nonaktif { background-color: #eef2f6; border: 1px solid #d3dce5; }
+    #app #tabelNilai td.td-tp input.nl-tanpatp  { background-color: #fdecec; border: 2px solid #c0392b; color: #8a1f14; -webkit-text-fill-color: #8a1f14; }
+    #app #tabelNilai td.td-tp input.border-red-500 { border: 2px solid #ef4444; }
+    #app th.nl-th { cursor: pointer; }
+    #app th.nl-th-ada   { background-color: #d5efdd; color: #14532d; }
+    #app th.nl-th-ada::after   { content: " ✓"; }
+    #app th.nl-th-tidak { background-color: #e5e7eb; color: #6b7280; }
+    #app th.nl-th-tidak::after { content: " ✕"; }
+    @media (max-width: 767px) {
+    #app #tabelNilai td.nl-td-ada::before   { content: attr(data-label) " ✓"; color: #166534; font-weight: 700; }
+    #app #tabelNilai td.nl-td-tidak::before { content: attr(data-label) " ✕"; }
+    }
+    .nl-kunci { display: inline-block; width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; border-radius: 3px; }
     table.tbl-cards { min-width: 1200px; }
     table.tbl-cards.tbl-users { min-width: 1000px; }
     table.tbl-cards.tbl-tp { min-width: 0; }
@@ -1144,6 +1161,17 @@
               💾 Simpan
             </button>
           </div>
+        </div>
+      </div>
+
+      <div id="nlPanel" class="hidden bg-white p-3 rounded-lg shadow text-sm">
+        <div id="nlRingkas" class="font-semibold text-gray-700" aria-live="polite"></div>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-600">
+          <span><i class="nl-kunci" style="background:#e3f5e9;border:1px solid #2e8b57"></i>Sudah dinilai</span>
+          <span><i class="nl-kunci" style="background:#fff6d6;border:2px dashed #d97706"></i>Belum dinilai</span>
+          <span><i class="nl-kunci" style="background:#eef2f6;border:1px solid #d3dce5"></i>TP belum ditulis</span>
+          <span><i class="nl-kunci" style="background:#fdecec;border:2px solid #c0392b"></i>Ada nilai, TP belum ditulis</span>
+          <span>Judul kolom ✓ / ✕ = TP sudah / belum ditulis (ketuk untuk membaca)</span>
         </div>
       </div>
 
@@ -4254,6 +4282,7 @@ function unggahAbsensi() {
 
   // 🔥 LOADING
   notifLoading("Memuat data nilai siswa...");
+  document.getElementById("nlPanel")?.classList.add("hidden");
 
   google.script.run
     .withSuccessHandler(data => {
@@ -4269,6 +4298,7 @@ function unggahAbsensi() {
         const sembunyi = sembunyikanTombolCetak_();
         document.getElementById("btnRaporKelas")?.classList.toggle("hidden", sembunyi || !dataNilaiSiswaMentah.length);
         renderPaginasiNilai(mapel, sembunyi);
+        nlMuatTP(kelas, mapel);
       });
     })
     .withFailureHandler(err => {
@@ -4308,6 +4338,7 @@ function renderPaginasiNilai(mapel, hideCetak) {
       </tr>
     `;
     updateTeksPaginasiNilai(0, 0, 0, 1, 1);
+    nlTandai();
     return;
   }
 
@@ -4368,6 +4399,7 @@ function renderPaginasiNilai(mapel, hideCetak) {
 
   // Perbarui angka-angka pada kontrol navigasi di bawah tabel
   updateTeksPaginasiNilai(totalRows, startIdx + 1, endIdx, nilaiSiswaCurrentPageNum, totalPages);
+  nlTandai();
 }
 
 // =========================================================================
@@ -4386,6 +4418,115 @@ function updateTeksPaginasiNilai(totalRows, start, end, currentPage, totalPages)
   if (txtCurrentPage) txtCurrentPage.textContent = currentPage;
   if (txtTotalPages) txtTotalPages.textContent = totalPages;
 }
+
+// =========================================================================
+// PENANDA TP & NILAI DI TAB NILAI
+// =========================================================================
+let nlTP = null;      // array 10 teks TP; null = belum / gagal dimuat
+let nlKunci = "";     // "kelas|mapel" yang sedang tampil
+
+const nlNorm_ = v => String(v === null || v === undefined ? "" : v).trim().toLowerCase();
+
+function nlSemester_(v) {
+  const s = nlNorm_(v);
+  if (s === "1" || s.includes("ganjil")) return "1";
+  if (s === "2" || s.includes("genap")) return "2";
+  return s;
+}
+
+// Ambil teks TP untuk kelas + mapel + semester aktif (aturan sama dengan rapor: kelas harus sama persis)
+function nlMuatTP(kelas, mapel) {
+  const kunci = kelas + "|" + mapel;
+  nlKunci = kunci;
+  nlTP = null;
+  nlTandai();
+
+  let semester = "";
+  try { semester = JSON.parse(localStorage.getItem("identitasSekolah") || "{}")["Semester"] || ""; } catch (e) {}
+  if (!semester) semester = document.getElementById("semester")?.textContent || "";
+
+  google.script.run
+    .withSuccessHandler(rows => {
+      if (nlKunci !== kunci) return;   // pilihan sudah diganti
+      const baris = (rows || []).find(r =>
+        nlNorm_(r.mapel) === nlNorm_(mapel) &&
+        nlNorm_(r.kelas) === nlNorm_(kelas) &&
+        nlSemester_(r.semester) === nlSemester_(semester));
+      nlTP = Array.from({ length: 10 }, (_, i) => String((baris && baris.tp[i]) || "").trim());
+      nlTandai();
+    })
+    .withFailureHandler(() => { if (nlKunci === kunci) nlTandai(true); })
+    .getTPFiltered(localStorage.getItem("userId") || "");
+}
+
+function nlTandai(gagal) {
+  const tbody = document.getElementById("tabelNilai");
+  const panel = document.getElementById("nlPanel");
+  if (!tbody || !panel) return;
+
+  const ada = i => !nlTP || nlTP[i] !== "";   // status belum diketahui: anggap TP ada
+
+  // 1) judul kolom
+  tbody.closest("table").querySelectorAll("thead th").forEach((th, n) => {
+    const i = n - 4;
+    if (i < 0 || i > 9) return;
+    th.classList.toggle("nl-th", !!nlTP);
+    th.classList.toggle("nl-th-ada", !!nlTP && nlTP[i] !== "");
+    th.classList.toggle("nl-th-tidak", !!nlTP && nlTP[i] === "");
+    th.title = nlTP ? (nlTP[i] || "TP belum ditulis") : "";
+    th.onclick = !nlTP ? null : () => Swal.fire({
+      title: "TP" + (i + 1),
+      text: nlTP[i] || "Belum ditulis. Isi di tab Tujuan Pembelajaran."
+    });
+  });
+
+  // 2) kotak nilai di halaman yang tampil
+  const diLayar = {};
+  tbody.querySelectorAll("tr[data-index]").forEach(tr => {
+    diLayar[tr.dataset.index] = [...tr.querySelectorAll("td.td-tp input")].map((input, i) => {
+      const terisi = input.value.trim() !== "";
+      const td = input.closest("td");
+      td.classList.toggle("nl-td-ada", !!nlTP && nlTP[i] !== "");
+      td.classList.toggle("nl-td-tidak", !!nlTP && nlTP[i] === "");
+      input.classList.remove("nl-isi", "nl-belum", "nl-nonaktif", "nl-tanpatp");
+      input.classList.add(terisi ? (ada(i) ? "nl-isi" : "nl-tanpatp") : (ada(i) ? "nl-belum" : "nl-nonaktif"));
+      input.placeholder = terisi ? "" : (ada(i) ? "belum" : "–");
+      return input.value.trim();
+    });
+  });
+
+  // 3) ringkasan SATU KELAS (semua halaman)
+  const siswa = dataNilaiSiswaMentah || [];
+  panel.classList.toggle("hidden", !siswa.length);
+  if (!siswa.length) return;
+
+  let kotakKosong = 0, siswaKurang = 0, tanpaTP = 0;
+  siswa.forEach((s, idx) => {
+    const nilai = diLayar[idx] || Array.from({ length: 10 }, (_, i) => String((s.tps && s.tps[i]) || ""));
+    let kurang = 0;
+    nilai.forEach((v, i) => {
+      if (ada(i) && v === "") kurang++;
+      if (!ada(i) && v !== "") tanpaTP++;
+    });
+    kotakKosong += kurang;
+    if (kurang) siswaKurang++;
+  });
+
+  const bagian = [];
+  if (gagal) bagian.push("Status TP gagal dimuat");
+  else if (!nlTP) bagian.push("Memuat status TP…");
+  else bagian.push("TP ditulis: " + nlTP.filter(Boolean).length + " dari 10");
+
+  if (nlTP && !nlTP.some(Boolean)) bagian.push("belum ada TP untuk kelas dan mapel ini di semester aktif");
+  else bagian.push(kotakKosong
+    ? "nilai belum diisi: " + kotakKosong + " kotak (" + siswaKurang + " siswa)"
+    : "semua nilai sudah lengkap ✅");
+  if (tanpaTP) bagian.push("⚠️ " + tanpaTP + " nilai berada di kolom tanpa TP");
+
+  document.getElementById("nlRingkas").textContent = bagian.join(" · ");
+}
+
+document.getElementById("tabelNilai")?.addEventListener("input", () => nlTandai());
 
 // =========================================================================
 // TOMBOL NAVIGASI HALAMAN (PREVIOUS & NEXT)
@@ -9137,6 +9278,10 @@ function lanjutSimpanNilai(data, tr, nama) {
         .withSuccessHandler(() => {
           closeLoading();
           notifSukses(`Nilai ${nama} berhasil disimpan`);
+
+          const lokal = dataNilaiSiswaMentah.find(s => String(s.nis) === String(data.nis));
+          if (lokal) lokal.tps = data.tps.slice();
+          nlTandai();
 
           if (tr) {
             tr.classList.add("bg-green-50");
