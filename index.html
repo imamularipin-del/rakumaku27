@@ -29,7 +29,7 @@
     getAllSiswa: 1, addSiswa: 1, updateSiswa: 1, deleteSiswa: 1, processUploadSiswa: 1, uploadFotoSiswa: 1,
     tambahMapel: 1, hapusMapel: 1, clearIsiMapel: 1, syncDataSiswaToMapel: 1, processUploadData: 1,
     saveBatchNilai: 1, saveOrUpdateData: 1, getSiswaByKelas: 1, exportExcel: 1,
-    getRaporSiswa: 1, getRaporSaya: 1, getStatusSemester: 1, setMaintenance: 1, buatBackupJson: 1, tutupSemester: 1, pulihkanBackupJson: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1, getRingkasKelengkapanLogin: 1, getBerandaStat: 1,
+    getRaporSiswa: 1, getRaporSaya: 1, getStatusSemester: 1, setMaintenance: 1, getPantunMaintenance: 1, simpanPantunMaintenance: 1, buatBackupJson: 1, tutupSemester: 1, pulihkanBackupJson: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1, getRingkasKelengkapanLogin: 1, getBerandaStat: 1,
     getMapelPesananGuru: 1, getPesanMapel: 1,
     getAllUsers: 1, updateUser: 1, deleteUser: 1, saveAllUsers: 1,
     processUploadIdentitas: 1, updateIdentitasSekolah: 1, updateAppInfo: 1,
@@ -10758,6 +10758,10 @@ window.addEventListener('load', function() {
   #mtLayar button { margin: 6px 4px 0; padding: 9px 18px; border-radius: 8px; font-weight: 700; transition: transform .15s ease, box-shadow .15s ease; }
   #mtLayar button:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15, 23, 42, .2); }
 
+  #mtLayar > div { max-height: 100%; overflow-y: auto; }
+  .mt-kecil { padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f1f5f9; font-size: 13px; font-weight: 700; }
+  .mt-kecil:disabled { opacity: .5; }
+
   /* ---------- teks berjalan ---------- */
   /* beri ruang agar pita tidak menutupi tombol Keluar dan isi paling bawah */
   html.mt-ada #app .sb-logout { margin-bottom: 40px; }
@@ -10888,6 +10892,61 @@ window.addEventListener('load', function() {
     google.script.run.withSuccessHandler(terima).withFailureHandler(function () {}).getStatusMaintenance();
   };
 
+  // daftar pantun di dalam jendela "Mulai Maintenance" (disimpan di server)
+  function mtPasangPantun() {
+    const pilih = document.getElementById("mtPantun"), isi = document.getElementById("mtIsi");
+    const ket = document.getElementById("mtInfo");
+    const tombol = [document.getElementById("mtSimpan"), document.getElementById("mtHapus")];
+    let daftar = null;
+
+    function tampil(terpilih) {
+      pilih.innerHTML = "";
+      pilih.add(new Option("— Pilih pantun (" + daftar.length + ") —", ""));
+      daftar.forEach((p, i) => pilih.add(new Option((i + 1) + ". " + p.split("\n")[0].slice(0, 45), String(i))));
+      pilih.value = terpilih === undefined || terpilih < 0 ? "" : String(terpilih);
+    }
+    function kunci(ya) { tombol.forEach(t => t.disabled = ya); }
+    function gagal(e) { kunci(!daftar); ket.textContent = "Gagal: " + (e.message || e); }
+
+    function simpan(baru, terpilih, pesan) {
+      kunci(true);
+      ket.textContent = "Menyimpan...";
+      google.script.run
+        .withSuccessHandler(d => { daftar = d; tampil(terpilih); kunci(false); ket.textContent = pesan; })
+        .withFailureHandler(gagal)
+        .simpanPantunMaintenance(baru);
+    }
+
+    kunci(true);
+    ket.textContent = "Memuat daftar pantun...";
+    google.script.run
+      .withSuccessHandler(d => { daftar = d; tampil(); kunci(false); ket.textContent = ""; })
+      .withFailureHandler(gagal)
+      .getPantunMaintenance();
+
+    pilih.onchange = () => { if (pilih.value !== "") isi.value = daftar[Number(pilih.value)]; };
+    tombol[0].onclick = () => {
+      const teks = isi.value.trim();
+      if (!teks) { ket.textContent = "Tulis dulu pantunnya di kotak pesan."; return; }
+      if (daftar.indexOf(teks) !== -1) { ket.textContent = "Pantun ini sudah ada di daftar."; return; }
+      if (daftar.length >= 15) { ket.textContent = "Daftar penuh (15). Hapus salah satu dulu."; return; }
+      simpan(daftar.concat(teks), daftar.length, "Pantun tersimpan.");
+    };
+    tombol[1].onclick = () => {
+      if (pilih.value === "") { ket.textContent = "Pilih dulu pantun yang mau dihapus."; return; }
+      const t = tombol[1];
+      if (t.dataset.yakin !== pilih.value) {   // klik pertama hanya meminta kepastian
+        t.dataset.yakin = pilih.value;
+        ket.textContent = "Klik sekali lagi untuk menghapus pantun ini.";
+        return;
+      }
+      delete t.dataset.yakin;
+      const n = Number(pilih.value);
+      isi.value = "";
+      simpan(daftar.filter((_, i) => i !== n), -1, "Pantun dihapus.");
+    };
+  }
+
   window.mtAtur = async function () {
     const menyala = info.status !== "normal";
     const jawab = await Swal.fire(Object.assign({}, gayaPopup, menyala ? {
@@ -10898,9 +10957,13 @@ window.addEventListener('load', function() {
       title: "Mulai Maintenance",
       html:
         '<select id="mtMenit" class="swal2-select" style="width:80%"><option value="5">Mulai dalam 5 menit</option><option value="2">Mulai dalam 2 menit</option><option value="10">Mulai dalam 10 menit</option><option value="0">Sekarang juga</option></select>' +
-        '<textarea id="mtIsi" class="swal2-textarea" maxlength="300" placeholder="Pesan untuk pengguna (opsional)"></textarea>' +
+        '<select id="mtPantun" class="swal2-select" style="width:80%" aria-label="Pilih pantun"></select>' +
+        '<textarea id="mtIsi" class="swal2-textarea" maxlength="400" style="height:130px" placeholder="Pesan untuk pengguna (opsional), boleh pilih pantun di atas"></textarea>' +
+        '<div><button type="button" id="mtSimpan" class="mt-kecil">💾 Simpan ke daftar</button> <button type="button" id="mtHapus" class="mt-kecil">🗑️ Hapus dari daftar</button></div>' +
+        '<div id="mtInfo" role="status" style="font-size:13px;min-height:18px;margin-top:4px"></div>' +
         '<input id="mtKira" class="swal2-input" maxlength="80" placeholder="Perkiraan selesai, mis. pukul 15.00">',
       showCancelButton: true, confirmButtonText: "Mulai", cancelButtonText: "Batal",
+      didOpen: mtPasangPantun,
       preConfirm: () => ({
         aktif: true,
         menit: document.getElementById("mtMenit").value,
