@@ -29,7 +29,7 @@
     getAllSiswa: 1, addSiswa: 1, updateSiswa: 1, deleteSiswa: 1, processUploadSiswa: 1, uploadFotoSiswa: 1,
     tambahMapel: 1, hapusMapel: 1, clearIsiMapel: 1, syncDataSiswaToMapel: 1, processUploadData: 1,
     saveBatchNilai: 1, saveOrUpdateData: 1, getSiswaByKelas: 1, exportExcel: 1,
-    getRaporSiswa: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1, getRingkasKelengkapanLogin: 1, getBerandaStat: 1,
+    getRaporSiswa: 1, getRaporSaya: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1, getRingkasKelengkapanLogin: 1, getBerandaStat: 1,
     getMapelPesananGuru: 1, getPesanMapel: 1,
     getAllUsers: 1, updateUser: 1, deleteUser: 1, saveAllUsers: 1,
     processUploadIdentitas: 1, updateIdentitasSekolah: 1, updateAppInfo: 1,
@@ -2044,7 +2044,10 @@
   <div class="bg-white rounded-xl shadow p-4">
     <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
       <h2 class="text-xl font-bold">📊 Nilai Saya</h2>
-      <button type="button" id="btnCetakNilaiSaya" onclick="cetakNilaiSaya()" class="px-3 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm font-semibold hidden">🖨️ Cetak PDF</button>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="btnCetakNilaiSaya" onclick="cetakNilaiSaya()" class="px-3 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm font-semibold hidden">🖨️ Cetak PDF</button>
+        <button type="button" id="btnUnduhRaporSaya" onclick="unduhRaporSaya()" class="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm font-semibold hidden">📥 Unduh Rapor (PDF)</button>
+      </div>
     </div>
 
     <div id="nsPerlu" class="ns-warn hidden"></div>
@@ -4811,8 +4814,9 @@ function rakitBodyRapor_(data) {
         }
 
         // 🔹 Ambil data login wali kelas
-        const waliKelas = localStorage.getItem("namaUser") || "";
-        const nipWali = localStorage.getItem("nipUser") || "";
+        const qr = data.qrSiswa || null;   // hanya ada pada unduhan login siswa
+        const waliKelas = qr ? kelEsc(qr.wali.nama || "___________________") : (localStorage.getItem("namaUser") || "");
+        const nipWali = qr ? kelEsc(qr.wali.nip || "-") : (localStorage.getItem("nipUser") || "");
 
         const absensi = data.absensi;
 
@@ -4846,7 +4850,7 @@ function rakitBodyRapor_(data) {
 
           <div style="text-align:center; width:300px;">
             ${data.identitas["Kota"] || ""}, ${data.identitas["Titimangsa"] || ""}<br>
-            Kepala Sekolah:<br><br><br>
+            Kepala Sekolah:${ttdRuang_(qr && qr.kepsek)}
             <strong>${data.identitas["Nama Kepala Sekolah"] || ""}</strong><br>
             NIP. ${data.identitas["NIP Kepala Sekolah"] || ""}
           </div>
@@ -5056,7 +5060,7 @@ function rakitBodyRapor_(data) {
               </td>
               <td style="width:50%;">
                 ${data.identitas["Kota"] || ""}, ${data.identitas["Titimangsa"] || ""}<br>
-                Wali Kelas:<br><br><br>
+                Wali Kelas:${ttdRuang_(qr && qr.wali)}
                 <strong>${waliKelas}</strong><br>
                 NIP. ${nipWali}
               </td>
@@ -5065,7 +5069,7 @@ function rakitBodyRapor_(data) {
             <tr>
               <td colspan="2" style="padding-top:40px;">
                 Mengetahui:<br>
-                Kepala Sekolah,<br><br><br>
+                Kepala Sekolah,${ttdRuang_(qr && qr.kepsek)}
                 <strong>${data.identitas["Nama Kepala Sekolah"] || ""}</strong><br>
                 NIP. ${data.identitas["NIP Kepala Sekolah"] || ""}
               </td>
@@ -5370,7 +5374,7 @@ function kelHalaman(row, ident, cfg) {
       '<div class="ksign">' +
       (cfg.stempelImg ? '<img class="stp" src="' + kelEsc(kelLogo(cfg.stempelImg)) + '">' : '') +
       (cfg.ttdImg ? '<img class="ttdimg" src="' + kelEsc(kelLogo(cfg.ttdImg)) + '">' : '') +
-      kelEsc(tempat) + (tempat && tgl ? ', ' : '') + kelEsc(tgl) + '<br>Kepala Sekolah<br><br><br><br>' +
+      kelEsc(tempat) + (tempat && tgl ? ', ' : '') + kelEsc(tgl) + '<br>Kepala Sekolah' + (cfg.qrKepsek ? ttdRuang_({ img: cfg.qrKepsek }) : '<br><br><br><br>') +
       '<b><u>' + kelEsc(ident["Nama Kepala Sekolah"]) + '</u></b><br>NIP. ' + kelEsc(ident["NIP Kepala Sekolah"]) +
       '</div></div></div></div>';
   }
@@ -9048,6 +9052,7 @@ function loadNilaiSiswa() {
     document.getElementById("nsGrafikBox")?.classList.add("hidden");
     document.getElementById("nsPerlu")?.classList.add("hidden");
     document.getElementById("btnCetakNilaiSaya")?.classList.add("hidden");
+    document.getElementById("btnUnduhRaporSaya")?.classList.add("hidden");
   };
   pesan("Memuat data...");
 
@@ -9085,6 +9090,7 @@ function renderNilaiSiswaBanding_(data) {
   // Satu saklar (diatur admin di tab Info Aplikasi). Bila false, seluruh fitur perbandingan disembunyikan.
   _nsData = data;
   document.getElementById("btnCetakNilaiSaya")?.classList.remove("hidden");
+  document.getElementById("btnUnduhRaporSaya")?.classList.remove("hidden");
   var bandingAktif = !(data[0] && data[0].perbandinganAktif === false);
   var sec = document.getElementById("tab-content-nilaisiswa");
   if (sec) sec.classList.toggle("ns-off", !bandingAktif);
@@ -9181,6 +9187,174 @@ function renderNilaiSiswaBanding_(data) {
     });
   } else {
     gb.classList.add("hidden");
+  }
+}
+
+/* =====================================================================
+   UNDUH RAPOR PDF - KHUSUS LOGIN SISWA (tanda tangan berupa kode QR)
+   ===================================================================== */
+function ttdRuang_(orang) {
+  return orang && orang.img
+    ? '<br><img src="' + orang.img + '" alt="QR tanda tangan" style="display:block;width:22mm;height:22mm;margin:4px auto">'
+    : '<br><br><br>';
+}
+
+function qrTtd_(nama, nip) {
+  if (!nama) return "";
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+  const q = qrcode(0, "M");
+  q.addData("Nama: " + nama + "\nNIP: " + (nip || "-"));
+  q.make();
+  return q.createDataURL(6, 12);
+}
+
+function muatSkrip_(src) {
+  return new Promise((ok, gagal) => {
+    if (document.querySelector('script[src="' + src + '"]')) return ok();
+    const el = document.createElement("script");
+    el.src = src;
+    el.onload = ok;
+    el.onerror = () => { el.remove(); gagal(new Error("Gagal memuat pustaka PDF. Periksa koneksi internet.")); };
+    document.head.appendChild(el);
+  });
+}
+
+function gambarCors_(url) {
+  return new Promise(ok => {
+    if (!url) return ok(null);
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => ok(im);
+    im.onerror = () => ok(null);
+    im.src = url;
+  });
+}
+
+// HTML rapor -> PDF A4 (margin 20 mm), dipotong di batas baris tabel
+async function buatPdfRapor_(bodyHtml, cfg) {
+  const bingkai = document.createElement("iframe");
+  bingkai.style.cssText = "position:fixed;left:-10000px;top:0;width:170mm;height:297mm;border:0";
+  document.body.appendChild(bingkai);
+  try {
+    const doc = bingkai.contentDocument;
+    doc.open();
+    doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><style>' + CSS_RAPOR_ +
+      ' body{width:170mm} .pdfsec{display:flow-root;width:170mm}</style></head><body>' + bodyHtml + '</body></html>');
+    doc.close();
+    doc.querySelectorAll("img").forEach(im => {
+      const src = im.getAttribute("src") || "";
+      if (/^https?:/.test(src)) { im.crossOrigin = "anonymous"; im.src = src; }
+    });
+    await Promise.all([...doc.images].map(im => im.complete ? null : new Promise(ok => { im.onload = im.onerror = ok; })));
+
+    // kelompokkan per halaman wajib (cover, identitas, biodata, lalu rapor nilai)
+    const bagian = [];
+    let kini = null;
+    [...doc.body.childNodes].forEach(el => {
+      const elemen = el.nodeType === 1;
+      if (el.nodeType === 8 || (elemen && (el.tagName === "STYLE" || el.tagName === "SCRIPT"))) return;
+      if (!elemen && !el.textContent.trim()) return;
+      const sendiri = elemen && el.classList.contains("kpage");
+      if (!kini || sendiri) { kini = doc.createElement("div"); kini.className = "pdfsec"; doc.body.insertBefore(kini, el); bagian.push(kini); }
+      kini.appendChild(el);   // termasuk teks lepas (catatan rapor) agar urutannya tetap
+      if (sendiri || (elemen && el.style.pageBreakAfter === "always")) kini = null;
+    });
+
+    const wm = await gambarCors_(kelLogo(cfg.logoWatermark));
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
+    let halaman = 0;
+
+    for (const sec of bagian) {
+      if (!sec.textContent.trim() && !sec.querySelector("img")) continue;
+      const kanvas = await html2canvas(sec, { scale: 2, useCORS: true, backgroundColor: null, logging: false });
+      const pxMm = kanvas.width / 170;
+      const tinggiIsi = Math.floor(257 * pxMm);
+      const atas = sec.getBoundingClientRect().top;
+      const rasio = kanvas.height / sec.getBoundingClientRect().height;
+      const titik = [];
+      sec.querySelectorAll("tr, .judul-bagian, .footer").forEach(el => {
+        if (el.matches("tr")) {
+          if (el.closest(".footer") || el.parentElement.closest("table").parentElement.closest("tr")) return;
+          titik.push((el.getBoundingClientRect().bottom - atas) * rasio);
+        } else titik.push((el.getBoundingClientRect().top - atas) * rasio);
+      });
+
+      let mulai = 0;
+      while (mulai < kanvas.height - 4) {
+        let akhir = kanvas.height;
+        if (akhir - mulai > tinggiIsi) {
+          const cocok = titik.filter(t => t > mulai + tinggiIsi * 0.3 && t <= mulai + tinggiIsi);
+          akhir = cocok.length ? Math.ceil(Math.max(...cocok)) : mulai + tinggiIsi;
+        }
+        const lbr = Math.round(210 * pxMm), tg = Math.round(297 * pxMm), tepi = Math.round(20 * pxMm);
+        const hal = document.createElement("canvas");
+        hal.width = lbr; hal.height = tg;
+        const c = hal.getContext("2d");
+        c.fillStyle = "#fff";
+        c.fillRect(0, 0, lbr, tg);
+        if (wm) {
+          let mm = parseFloat(cfg.wmUkuran); if (!(mm >= 20 && mm <= 200)) mm = 120;
+          let op = parseFloat(cfg.wmOpacity); if (!(op >= 1 && op <= 50)) op = 7;
+          const w = mm * pxMm, h = w * wm.height / wm.width;
+          c.globalAlpha = op / 100;
+          c.drawImage(wm, (lbr - w) / 2, (tg - h) / 2, w, h);
+          c.globalAlpha = 1;
+        }
+        const potong = Math.min(akhir - mulai, tinggiIsi);
+        c.drawImage(kanvas, 0, mulai, kanvas.width, potong, tepi, tepi, kanvas.width, potong);
+        if (halaman++) pdf.addPage();
+        pdf.addImage(hal.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297);
+        mulai = akhir;
+      }
+    }
+    return pdf;
+  } finally {
+    bingkai.remove();
+  }
+}
+
+async function unduhRaporSaya() {
+  if ((localStorage.getItem("roleUser") || "").toLowerCase() !== "siswa") return;
+  const tombol = document.getElementById("btnUnduhRaporSaya");
+  if (tombol) tombol.disabled = true;
+  notifLoading("Menyiapkan PDF rapor...");
+  try {
+    await muatSkrip_("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js");
+    await muatSkrip_("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
+    await muatSkrip_("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js");
+
+    const data = await new Promise((ok, gagal) => {
+      google.script.run.withSuccessHandler(ok).withFailureHandler(gagal).getRaporSaya();
+    });
+
+    const ident = data.identitas || {};
+    const wali = data.wali || { nama: "", nip: "" };
+    data.qrSiswa = {
+      wali: { nama: wali.nama, nip: wali.nip, img: qrTtd_(wali.nama, wali.nip) },
+      kepsek: { img: qrTtd_(ident["Nama Kepala Sekolah"], ident["NIP Kepala Sekolah"]) }
+    };
+
+    let cfg = {};
+    try { cfg = JSON.parse(data.kelengkapan || "{}"); } catch (e) {}
+    // gambar tanda tangan & stempel diganti QR untuk unduhan siswa
+    cfg = Object.assign({}, KEL_DEF, cfg, { ttdImg: "", stempelImg: "", qrKepsek: data.qrSiswa.kepsek.img });
+
+    const lama = kelCfg;
+    let isi;
+    try { kelCfg = cfg; isi = rakitBodyRapor_(data); }
+    finally { kelCfg = lama; }
+
+    const pdf = await buatPdfRapor_(isi, cfg);
+    const nama = ["Rapor", data.namaSiswa, data.kelas, data.semester].join("_").replace(/[^\w-]+/g, "_");
+    pdf.save(nama + ".pdf");
+    closeLoading();
+    notifSukses("Rapor PDF berhasil diunduh");
+  } catch (err) {
+    closeLoading();
+    notifError("Gagal membuat PDF rapor: " + (err.message || err));
+  } finally {
+    if (tombol) tombol.disabled = false;
   }
 }
 
