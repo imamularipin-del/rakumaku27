@@ -29,7 +29,7 @@
     getAllSiswa: 1, addSiswa: 1, updateSiswa: 1, deleteSiswa: 1, processUploadSiswa: 1, uploadFotoSiswa: 1,
     tambahMapel: 1, hapusMapel: 1, clearIsiMapel: 1, syncDataSiswaToMapel: 1, processUploadData: 1,
     saveBatchNilai: 1, saveOrUpdateData: 1, getSiswaByKelas: 1, exportExcel: 1,
-    getRaporSiswa: 1, getRaporSaya: 1, getStatusSemester: 1, getInfografisKokurikuler: 1, setMaintenance: 1, getPantunMaintenance: 1, simpanPantunMaintenance: 1, buatBackupJson: 1, tutupSemester: 1, pulihkanBackupJson: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1, getRingkasKelengkapanLogin: 1, getBerandaStat: 1,
+    getRaporSiswa: 1, getRaporSaya: 1, getStatusSemester: 1, getCatatanWali: 1, simpanCatatanWali: 1, getInfografisKokurikuler: 1, setMaintenance: 1, getPantunMaintenance: 1, simpanPantunMaintenance: 1, buatBackupJson: 1, tutupSemester: 1, pulihkanBackupJson: 1, ambilDataLegerDb: 1, getChartData: 1, getInfografisNilai: 1, getInfografisAbsensi: 1, getRingkasKelengkapanLogin: 1, getBerandaStat: 1,
     getMapelPesananGuru: 1, getPesanMapel: 1,
     getAllUsers: 1, updateUser: 1, deleteUser: 1, saveAllUsers: 1,
     processUploadIdentitas: 1, updateIdentitasSekolah: 1, updateAppInfo: 1,
@@ -1152,6 +1152,8 @@
               class="bg-indigo-600 text-white px-3 py-2 rounded hover:bg-indigo-700 font-semibold text-sm whitespace-nowrap transition shadow-sm">
               📊 Leger &amp; Rangking
             </button>
+
+            <button type="button" id="btnCatatanWali" onclick="suntingCatatanWali()" class="hidden bg-green-700 text-white px-3 py-2 rounded hover:bg-green-800 font-semibold text-sm whitespace-nowrap">📝 Catatan Wali</button>
 
             <button id="btnRaporKelas" onclick="cetakRaporKelas()" title="Cetak / simpan PDF rapor semua siswa di kelas ini"
               class="hidden bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700 font-semibold text-sm whitespace-nowrap">
@@ -4915,6 +4917,189 @@ function nilaiSiswaNextPage() {
         .syncDataSiswaToMapel(mapel); // 🔹 fungsi di Code.gs
     }
   
+/* =====================================================================
+   SUNTING CATATAN WALI KELAS per siswa
+   ===================================================================== */
+async function suntingCatatanWali() {
+  const kelas = document.getElementById("filterKelas")?.value || "";
+  if (!kelas) { notifWarning("Pilih kelas dulu di tab Nilai."); return; }
+  const panggil = (nama, ...args) => new Promise((ok, gagal) => {
+    const r = google.script.run.withSuccessHandler(ok).withFailureHandler(gagal);
+    r[nama](...args);
+  });
+
+  let siswa;
+  notifLoading("Memuat daftar siswa...");
+  try { siswa = await panggil("getCatatanWali", kelas); closeLoading(); }
+  catch (e) { closeLoading(); notifError("Gagal memuat: " + (e.message || e)); return; }
+  if (!siswa.length) { notifWarning("Belum ada siswa di kelas ini."); return; }
+
+  const draf = {};       // ketikan yang belum disimpan, per NIS
+  const otomatis = {};   // catatan otomatis, per NIS
+
+  Swal.fire({
+    title: "Catatan Wali Kelas " + kelas,
+    width: 640,
+    html:
+      '<select id="cwSiswa" style="display:block;width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font-size:14px;" aria-label="Pilih siswa"></select>' +
+      '<textarea id="cwTeks" style="display:block;width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font-size:14px;margin-top:8px;text-align:left" rows="9" maxlength="900" aria-label="Catatan wali kelas"></textarea>' +
+      '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px">' +
+        '<button type="button" id="cwSimpan" style="padding:8px 14px;border-radius:8px;border:0;font-weight:700;background:#15803d;color:#fff">💾 Simpan</button>' +
+        '<button type="button" id="cwOtomatis" style="padding:8px 14px;border-radius:8px;border:0;font-weight:700;background:#e5e7eb;color:#1f2937">↻ Kembali ke otomatis</button>' +
+      '</div>' +
+      '<div id="cwInfo" role="status" class="text-sm mt-2" style="min-height:20px"></div>',
+    showConfirmButton: false,
+    showCloseButton: true,
+    allowOutsideClick: false,
+    didOpen: () => {
+      const pilih = document.getElementById("cwSiswa"), teks = document.getElementById("cwTeks");
+      const ket = document.getElementById("cwInfo");
+      const tombol = [document.getElementById("cwSimpan"), document.getElementById("cwOtomatis")];
+      const label = (s, i) => (i + 1) + ". " + s.nama + (s.catatan ? "  ✓ disunting" : "");
+      siswa.forEach((s, i) => pilih.add(new Option(label(s, i), String(i))));
+      const kini = () => siswa[Number(pilih.value)];
+      const kunci = ya => { tombol.forEach(t => t.disabled = ya); teks.disabled = ya; };
+
+      async function buatOtomatis(s) {
+        if (otomatis[s.nis] === undefined) {
+          const data = await panggil("getRaporSiswa", s.nis);
+          const aktif = (data.mapelAktif || []).map(m => String(m).trim().toLowerCase());
+          otomatis[s.nis] = catatanWaliKelas_(data, (data.mapelData || []).filter(m => aktif.includes(String(m.mapel || "").trim().toLowerCase())));
+        }
+        return otomatis[s.nis];
+      }
+
+      async function tampil() {
+        const s = kini();
+        if (draf[s.nis] !== undefined) { teks.value = draf[s.nis]; ket.textContent = "Belum disimpan."; kunci(false); return; }
+        if (s.catatan) { teks.value = s.catatan; ket.textContent = "Memakai catatan suntingan Anda."; kunci(false); return; }
+        kunci(true); teks.value = ""; ket.textContent = "Menyusun catatan otomatis...";
+        try {
+          const hasil = await buatOtomatis(s);
+          if (kini() !== s) return;
+          teks.value = hasil;
+          ket.textContent = hasil ? "Catatan otomatis. Ubah lalu Simpan bila perlu." : "Data siswa ini belum ada. Anda bisa menulis sendiri.";
+        } catch (e) {
+          if (kini() !== s) return;
+          ket.textContent = "Gagal menyusun: " + (e.message || e);
+        }
+        kunci(false);
+      }
+
+      async function simpan(isi, pesan) {
+        const s = kini(), i = Number(pilih.value);
+        kunci(true); pilih.disabled = true; ket.textContent = "Menyimpan...";
+        try {
+          await panggil("simpanCatatanWali", s.nis, isi);
+          s.catatan = isi;
+          delete draf[s.nis];
+          pilih.options[i].text = label(s, i);
+          await tampil();
+          ket.textContent = pesan;
+        } catch (e) {
+          ket.textContent = "Gagal menyimpan: " + (e.message || e);
+        }
+        kunci(false); pilih.disabled = false;
+      }
+
+      teks.oninput = () => { draf[kini().nis] = teks.value; ket.textContent = "Belum disimpan."; };
+      pilih.onchange = tampil;
+      tombol[0].onclick = () => simpan(teks.value.trim(), "Tersimpan ✅");
+      tombol[1].onclick = () => simpan("", "Kembali memakai catatan otomatis.");
+      tampil();
+    }
+  });
+}
+
+// tombol Catatan Wali tampil / tersembunyi bersamaan dengan tombol Rapor Kelas
+(function () {
+  const ikuti = () => {
+    const acuan = document.getElementById("btnRaporKelas"), tombol = document.getElementById("btnCatatanWali");
+    if (acuan && tombol) tombol.classList.toggle("hidden", acuan.classList.contains("hidden"));
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    const acuan = document.getElementById("btnRaporKelas");
+    if (acuan) new MutationObserver(ikuti).observe(acuan, { attributes: true, attributeFilter: ["class"] });
+    ikuti();
+  });
+})();
+
+/* Catatan Wali Kelas otomatis dari nilai, kokurikuler, ekstrakurikuler, dan kehadiran.
+   Hanya memakai data yang benar-benar terisi; bagian tanpa data dilewati. */
+function catatanWaliKelas_(data, daftarMapel) {
+  const nama = String(data.namaSiswa || "").trim();
+  const acak = [...String(data.nis || nama)].reduce((a, c) => a + c.charCodeAt(0), 0);   // variasi tetap per siswa
+  const pilih = arr => arr[acak % arr.length];
+  const gabung = arr => arr.length > 1 ? arr.slice(0, -1).join(", ") + " dan " + arr[arr.length - 1] : (arr[0] || "");
+  const kalimat = [];
+
+  // 1) nilai: batas predikat mengikuti KKM kelas (rentang KKM..100 dibagi tiga)
+  const kkm = Number(data.kkm) > 0 ? Number(data.kkm) : 75;
+  const jarak = (100 - kkm) / 3;
+  const batasBaik = Math.round(kkm + jarak), batasSangatBaik = Math.round(kkm + 2 * jarak);
+  const nilai = (daftarMapel || [])
+    .map(m => Object.assign({}, m, { mapel: String(m.mapel || "").trim(), n: Number(m.rataRata) }))
+    .filter(m => m.mapel && m.n > 0)
+    .sort((a, b) => b.n - a.n);
+  const rata = nilai.length ? nilai.reduce((t, m) => t + m.n, 0) / nilai.length : 0;
+  // teks TP disisipkan ke dalam kalimat: huruf awal dikecilkan, titik dibuang, dipendekkan
+  const tp = teks => {
+    let t = String(teks || "").trim().replace(/[.;,\s]+$/, "");
+    if (/^[A-Z][a-z]/.test(t)) t = t[0].toLowerCase() + t.slice(1);
+    return t.length > 110 ? t.slice(0, 110).replace(/\s+\S*$/, "") + " …" : t;
+  };
+  if (nilai.length) {
+    const tingkat = rata >= batasSangatBaik ? "sangat baik" : rata >= batasBaik ? "baik" : rata >= kkm ? "cukup baik" : "yang masih perlu ditingkatkan";
+    kalimat.push("Ananda " + nama + " menunjukkan capaian belajar " + tingkat + " pada semester ini.");
+    const unggul = nilai.filter(m => m.n >= batasBaik).slice(0, 2).map(m => m.mapel);
+    if (unggul.length) kalimat.push("Kemampuannya menonjol pada " + gabung(unggul) + ".");
+
+    // TP terbaik (hanya bila sudah mencapai KKM)
+    const kuatTP = nilai.filter(m => m.tpKuat && Number(m.nilaiMaks) >= kkm).sort((a, b) => b.nilaiMaks - a.nilaiMaks)[0];
+    if (kuatTP) kalimat.push("Ananda sudah mampu " + tp(kuatTP.tpKuat).replace(/^(mampu|dapat)\s+/i, "") + " (" + kuatTP.mapel + ").");
+
+    // TP di bawah KKM, atau mapel yang rata-ratanya belum mencapai KKM
+    const lemahTP = nilai.filter(m => m.tpLemah && Number(m.nilaiMin) > 0 && Number(m.nilaiMin) < kkm).sort((a, b) => a.nilaiMin - b.nilaiMin)[0];
+    const bawah = nilai.filter(m => m.n < kkm).slice(-2).map(m => m.mapel);
+    if (bawah.length) kalimat.push("Nilai " + gabung(bawah) + " belum mencapai KKM (" + kkm + "), sehingga perlu latihan tambahan dengan pendampingan di rumah.");
+    if (lemahTP) kalimat.push("Ananda masih perlu bimbingan untuk " + tp(lemahTP.tpLemah).replace(/^(mampu|dapat)\s+/i, "") + " (" + lemahTP.mapel + ").");
+  }
+
+  // 2) kokurikuler
+  const kokur = data.kokurLevel || [];
+  const dimensi = level => [...new Set(kokur.filter(k => level.indexOf(k.level) >= 0).map(k => k.dimensi))].slice(0, 2);
+  let kuat = dimensi(["Sangat Baik"]);
+  if (!kuat.length) kuat = dimensi(["Baik"]);
+  const latih = dimensi(["Perlu Bimbingan"]).filter(d => kuat.indexOf(d) < 0);
+  if (kuat.length) kalimat.push("Dalam kegiatan kokurikuler, Ananda berkembang dengan baik pada dimensi " + gabung(kuat) + ".");
+  if (latih.length) kalimat.push("Dimensi " + gabung(latih) + " masih perlu terus dibimbing.");
+
+  // 3) ekstrakurikuler
+  const abs = data.absensi || {};
+  const ekskul = String(abs.ekskul || "").trim();
+  if (ekskul && ekskul !== "-") {
+    const aktif = /^(a|b|sangat baik|baik)$/i.test(String(abs.nilaiEkskul || "").trim());
+    kalimat.push("Ananda " + (aktif ? "juga aktif dan berkembang baik" : "juga mengikuti kegiatan") + " dalam ekstrakurikuler " + ekskul + ".");
+  }
+
+  // 4) kehadiran (dilewati bila belum diisi lengkap)
+  const angka = v => (v === "" || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
+  const sakit = angka(abs.sakit), izin = angka(abs.izin), alpa = angka(abs.alpa);
+  if (sakit !== null && izin !== null && alpa !== null) {
+    if (alpa > 0) kalimat.push("Tercatat " + alpa + " hari tanpa keterangan, sehingga mohon perhatian Ayah/Bunda untuk menjaga kedisiplinan kehadiran.");
+    else if (sakit + izin === 0) kalimat.push("Kehadirannya sangat baik, tidak pernah absen selama semester ini.");
+    else if (sakit >= 5) kalimat.push("Semoga Ananda selalu sehat agar dapat mengikuti pembelajaran dengan lebih maksimal.");
+  }
+
+  if (!kalimat.length) return "";   // belum ada data sama sekali
+
+  // 5) penutup yang memotivasi
+  kalimat.push(pilih(rata >= batasBaik
+    ? ["Pertahankan prestasimu dan tetaplah rendah hati.", "Teruslah bersemangat dan jadilah teladan bagi teman-temanmu.", "Hebat! Terus kembangkan bakat dan rasa ingin tahumu."]
+    : ["Teruslah bersemangat, setiap usaha akan membuahkan hasil.", "Tingkatkan terus kebiasaan belajarmu, kamu pasti bisa.", "Jangan mudah menyerah dan jangan malu bertanya."]));
+  return kalimat.join(" ");
+}
+
 // Penyusun isi rapor SATU siswa (dipakai cetak satu siswa & cetak satu kelas)
 function rakitBodyRapor_(data) {
         // 🔹 Logika Catatan Rapor (TIDAK DIUBAH)
@@ -5083,6 +5268,7 @@ function rakitBodyRapor_(data) {
           .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
         // ---- B. KOKURIKULER (selalu tampil; "-" bila belum ada data) ----
+        const teksWali = String(data.catatanWali || "").trim() || catatanWaliKelas_(data, hasilFilter);
         const kokurData = Array.isArray(data.kokurikuler) ? data.kokurikuler : [];
         const barisKokur = kokurData.length
           ? kokurData.map((k, i) => `
@@ -5164,6 +5350,11 @@ function rakitBodyRapor_(data) {
         ${htmlKokur}
         ${htmlEkskul}
         ${htmlHadirPeriodik}
+
+        ${teksWali ? `<div class="blok-wali" style="margin-top:14px;page-break-inside:avoid;break-inside:avoid">
+          <strong>Catatan Wali Kelas:</strong>
+          <div style="border:1px solid #000;padding:6px 8px;margin-top:4px;text-align:justify;white-space:pre-line">${kelEsc(teksWali)}</div>
+        </div>` : ""}
 
         <br><strong>Catatan Rapor:</strong><br>
         ${catatanRapor}
@@ -9508,7 +9699,7 @@ async function buatPdfRapor_(bodyHtml, cfg) {
       const atas = sec.getBoundingClientRect().top;
       const rasio = kanvas.height / sec.getBoundingClientRect().height;
       const titik = [];
-      sec.querySelectorAll("tr, .judul-bagian, .footer").forEach(el => {
+      sec.querySelectorAll("tr, .judul-bagian, .blok-wali, .footer").forEach(el => {
         if (el.matches("tr")) {
           if (el.closest(".footer") || el.parentElement.closest("table").parentElement.closest("tr")) return;
           titik.push((el.getBoundingClientRect().bottom - atas) * rasio);
