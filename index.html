@@ -5252,6 +5252,20 @@ function rakitBodyRapor_(data) {
 
         console.log("HASIL FILTER:", hasilFilter);
 
+        // Capaian kompetensi: titik/ikon di awal kalimat dipisah dari teks supaya baris lanjutan
+        // rata dengan awal teks (hanging indent), bukan turun ke bawah ikon.
+        const capBaris = (t) => {
+          const s = String(t == null ? "" : t).trim();
+          if (!s) return "";
+          const aman = x => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          const mm = s.match(/^((?:[\p{Extended_Pictographic}\u25CF\u25CB\u2022\u25AA\u25A0]\uFE0F?)+)\s*([\s\S]*)$/u);
+          if (!mm || !mm[2]) return `<div style="margin:0 0 2px 0;text-align:left;overflow-wrap:anywhere;">${aman(s)}</div>`;
+          return `<div style="display:flex;align-items:flex-start;gap:5px;margin:0 0 2px 0;">` +
+                   `<span style="flex:none;line-height:1.35;">${mm[1]}</span>` +
+                   `<span style="flex:1 1 0;min-width:0;text-align:left;overflow-wrap:anywhere;">${aman(mm[2])}</span>` +
+                 `</div>`;
+        };
+
         // render
         hasilFilter.forEach((m, i) => {
 
@@ -5270,7 +5284,7 @@ function rakitBodyRapor_(data) {
             </td>
 
             <td>
-              ${[m.descMaks, m.descMin].filter(t => t && String(t).trim()).join("<br>") || "-"}
+              ${[m.descMaks, m.descMin].filter(t => t && String(t).trim()).map(capBaris).join("") || "-"}
             </td>
           </tr>
           `;
