@@ -35,7 +35,8 @@
     processUploadIdentitas: 1, updateIdentitasSekolah: 1, updateAppInfo: 1,
     logUserAccess: 1,
     getKelengkapanConfig: 1, saveKelengkapanConfig: 1,
-    getPengaturanNilaiSiswa: 1, simpanPengaturanNilaiSiswa: 1
+    getPengaturanNilaiSiswa: 1, simpanPengaturanNilaiSiswa: 1,
+    getPengaturanCatatanWali: 1, simpanPengaturanCatatanWali: 1
   };
 
   function makeRunner(onOk, onFail) {
@@ -2362,6 +2363,23 @@
           <small class="text-gray-500">Mapel dengan nilai di bawah KKM kelas siswa diberi catatan "perlu ditingkatkan".</small>
         </div>
         <button onclick="simpanPengaturanNilai()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">💾 Simpan Pengaturan</button>
+      </div>
+
+      <!-- Pengaturan Catatan Wali Kelas pada rapor (admin) -->
+      <div id="kartuCatatanWali" class="bg-white p-6 rounded-xl shadow-lg space-y-3">
+        <h3 class="text-lg font-bold text-gray-800">📝 Catatan Wali Kelas pada Rapor</h3>
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input id="setTampilCatatanWali" type="checkbox" class="mt-1 w-4 h-4" checked>
+          <span>
+            <b>Tampilkan Catatan Wali Kelas di rapor (pengaturan umum)</b><br>
+            <small class="text-gray-500">Berlaku untuk cetak rapor (guru/admin) dan rapor yang dilihat siswa. Catatan yang sudah ditulis wali kelas tidak dihapus dan muncul lagi saat dinyalakan.</small>
+          </span>
+        </label>
+        <div>
+          <div class="text-sm font-semibold mb-1">Pengaturan per kelas <small class="text-gray-500 font-normal">("Ikuti umum" = mengikuti kotak centang di atas)</small></div>
+          <div id="setCwKelas" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-sm"></div>
+        </div>
+        <button onclick="simpanPengaturanCatatanWali()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">💾 Simpan Pengaturan</button>
       </div>
     </section>
       </main>
@@ -4941,6 +4959,7 @@ async function suntingCatatanWali() {
     title: "Catatan Wali Kelas " + kelas,
     width: 640,
     html:
+      (siswa[0].tampil === false ? '<div role="alert" style="background:#fef3c7;color:#92400e;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:8px;text-align:left">⚠️ Catatan Wali Kelas sedang <b>disembunyikan oleh admin</b>, jadi belum muncul di rapor. Catatan yang Anda simpan tetap tersimpan.</div>' : '') +
       '<select id="cwSiswa" style="display:block;width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font-size:14px;" aria-label="Pilih siswa"></select>' +
       '<textarea id="cwTeks" style="display:block;width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font-size:14px;margin-top:8px;text-align:left" rows="9" maxlength="900" aria-label="Catatan wali kelas"></textarea>' +
       '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px">' +
@@ -5198,11 +5217,10 @@ function rakitBodyRapor_(data) {
         <table class="table-nilai" style="margin-top:4px;">
           <thead>
             <tr>
-              <th>No.</th>
-              <th>Mata Pelajaran</th>
-              <th>Nilai Rapor</th>
-              <th>Deskripsi Maksimum</th>
-              <th>Deskripsi Minimum</th>
+              <th style="width:6%">No.</th>
+              <th style="width:20%">Mata Pelajaran</th>
+              <th style="width:10%">Nilai Rapor</th>
+              <th>Capaian Kompetensi</th>
             </tr>
           </thead>
         `;
@@ -5252,11 +5270,7 @@ function rakitBodyRapor_(data) {
             </td>
 
             <td>
-              ${m.descMaks || "-"}
-            </td>
-
-            <td>
-              ${m.descMin || "-"}
+              ${[m.descMaks, m.descMin].filter(t => t && String(t).trim()).join("<br>") || "-"}
             </td>
           </tr>
           `;
@@ -5268,7 +5282,7 @@ function rakitBodyRapor_(data) {
           .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
         // ---- B. KOKURIKULER (selalu tampil; "-" bila belum ada data) ----
-        const teksWali = String(data.catatanWali || "").trim() || catatanWaliKelas_(data, hasilFilter);
+        const teksWali = data.tampilCatatanWali === false ? "" : (String(data.catatanWali || "").trim() || catatanWaliKelas_(data, hasilFilter));
         const kokurData = Array.isArray(data.kokurikuler) ? data.kokurikuler : [];
         const barisKokur = kokurData.length
           ? kokurData.map((k, i) => `
@@ -7771,7 +7785,7 @@ function loadAppInfo() {
       setVal("appDeveloper", data["Developer"]);
       setVal("appStatus", data["Status"] || "Online");
       var rl = (localStorage.getItem("roleUser") || "").toLowerCase();
-      if (rl === "admin" || rl === "superadmin") loadPengaturanNilai();
+      if (rl === "admin" || rl === "superadmin") { loadPengaturanNilai(); loadPengaturanCatatanWali(); }
 
       // ================= SIDEBAR =================
       setText("appName", data["Nama Aplikasi"]);
@@ -7843,6 +7857,56 @@ function simpanPengaturanNilai() {
     .withSuccessHandler(function (msg) { closeLoading(); notifSukses(msg || "Pengaturan tersimpan"); })
     .withFailureHandler(function (err) { closeLoading(); notifError("Gagal menyimpan: " + (err.message || err)); })
     .simpanPengaturanNilaiSiswa(aktif, kkm, kkmKelas);
+}
+
+function loadPengaturanCatatanWali() {
+  google.script.run
+    .withSuccessHandler(function (p) {
+      p = p || {};
+      var c = document.getElementById("setTampilCatatanWali");
+      if (c) c.checked = p.tampil !== false;
+      var kk = p.kelas || {};
+      google.script.run
+        .withSuccessHandler(function (daftar) {
+          var semua = (daftar || []).map(function (x) { return String(x).trim(); });
+          Object.keys(kk).forEach(function (n) { if (semua.indexOf(n) === -1) semua.push(n); });
+          renderCwKelas_(semua, kk);
+        })
+        .withFailureHandler(function () { renderCwKelas_(Object.keys(kk), kk); })
+        .getKelasList();
+    })
+    .withFailureHandler(function (err) { console.log("Pengaturan catatan wali:", err); })
+    .getPengaturanCatatanWali();
+}
+
+function renderCwKelas_(daftar, kk) {
+  var box = document.getElementById("setCwKelas");
+  if (!box) return;
+  var esc = (typeof escHtml_ === "function") ? escHtml_ : function (x) { return String(x); };
+  if (!daftar.length) { box.innerHTML = '<span class="text-gray-400">Belum ada data kelas.</span>'; return; }
+  box.innerHTML = daftar.map(function (n) {
+    var v = kk[n] === true ? "true" : (kk[n] === false ? "false" : "");
+    function opt(val, teks) { return '<option value="' + val + '"' + (v === val ? ' selected' : '') + '>' + teks + '</option>'; }
+    return '<label class="flex items-center gap-2 border rounded px-2 py-1">' +
+      '<span class="font-semibold flex-1">Kelas ' + esc(n) + '</span>' +
+      '<select data-kelas="' + esc(n) + '" class="set-cw-kelas border p-1 rounded">' +
+        opt("", "Ikuti umum") + opt("true", "Tampilkan") + opt("false", "Sembunyikan") +
+      '</select></label>';
+  }).join("");
+}
+
+function simpanPengaturanCatatanWali() {
+  var tampil = document.getElementById("setTampilCatatanWali").checked;
+  var kelasMap = {};
+  document.querySelectorAll("#setCwKelas .set-cw-kelas").forEach(function (el) {
+    if (el.value === "true") kelasMap[el.getAttribute("data-kelas")] = true;
+    else if (el.value === "false") kelasMap[el.getAttribute("data-kelas")] = false;
+  });
+  notifLoading("Menyimpan pengaturan...");
+  google.script.run
+    .withSuccessHandler(function (msg) { closeLoading(); notifSukses(msg || "Pengaturan tersimpan"); })
+    .withFailureHandler(function (err) { closeLoading(); notifError("Gagal menyimpan: " + (err.message || err)); })
+    .simpanPengaturanCatatanWali(tampil, kelasMap);
 }
 
 function simpanAppInfo() {
