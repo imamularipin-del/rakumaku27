@@ -5631,6 +5631,11 @@ function kelHalaman(row, ident, cfg) {
   var nama = kelPick(row, ["Nama", "Nama Lengkap"]);
   var nis = kelPick(row, ["NIS"]);
   var nisn = kelPick(row, ["NISN"]);
+  // Bila kolom NIS sudah berisi "NIS / NISN", buang NISN-nya dulu supaya tidak tercetak dua kali
+  if (nisn && nis.indexOf(nisn) > -1) {
+    var nisMurni = nis.replace(nisn, "").replace(/^[\s\/,\-]+|[\s\/,\-]+$/g, "");
+    if (nisMurni) nis = nisMurni;
+  }
   var imgDinas = kelLogo(cfg.logoDinas), imgSek = kelLogo(cfg.logoSekolah || ident["Logo Sekolah"]);
   var wmTag = ""; // watermark kini satu elemen tetap per dokumen (lihat kelWatermarkHtml), bukan per halaman
   var td = function (v) { return v ? kelEsc(v) : ""; };
@@ -5998,9 +6003,24 @@ cetakRaporKelas = function () {
 function kelPrasiap() { try { kelSiapkan(function () {}); } catch (e) {} }
 
 // Bungkus isi rapor menjadi satu dokumen HTML siap cetak / simpan PDF
-function dokumenRapor_(judul, bodyHtml) {
+function dokumenRapor_(judul, bodyHtml, cssTambahan) {
   const aman = String(judul).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return `<html><head><meta charset="utf-8"><title>${aman}</title><style>${CSS_RAPOR_}</style></head><body>${kelWatermarkHtml()}${bodyHtml}<script>window.onload = function() { window.print(); };<\/script></body></html>`;
+  return `<html><head><meta charset="utf-8"><title>${aman}</title><style>${CSS_RAPOR_}${cssTambahan || ""}</style></head><body>${kelWatermarkHtml()}${bodyHtml}<script>window.onload = function() { window.print(); };<\/script></body></html>`;
+}
+
+// Cetak rapor kelas: setiap halaman tiap siswa diberi baris identitas (NIS/NISN - Nama - Kelas - Semester - Tahun Ajaran)
+// di margin atas, supaya lembar yang terpisah tidak tertukar saat dikemas ke map rapor. Memakai CSS "named page"
+// + margin box (Chrome/Edge 131 ke atas); browser yang belum mendukung hanya tidak menampilkan baris ini.
+function cssHeaderSiswa_(idx, data) {
+  const teks = [data.nis, data.namaSiswa, data.kelas, data.semester, data.tahunAjaran]
+    .map(x => String(x == null ? "" : x).trim()).filter(Boolean).join(" - ")
+    .replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ");
+  return `
+    @page rs${idx} { size: A4; margin: 20mm;
+      @top-center { content: "${teks}"; font: 9pt Arial, Helvetica, sans-serif; color: #000;
+                    vertical-align: bottom; padding-bottom: 4mm; white-space: nowrap; }
+    }
+    .rs${idx} { page: rs${idx}; }`;
 }
 
 function cetakRapor(nis) {
@@ -6126,13 +6146,17 @@ function cetakRaporKelas() {
     if (w.closed) return;
     const potongan = [];
     let contoh = null;
+    let cssHeader = "";
 
     hasil.forEach((d, i) => {
       if (!d) return;
       try {
+        const idx = potongan.length;
+        const isi = rakitBodyRapor_(d);
+        cssHeader += cssHeaderSiswa_(idx, d);
         potongan.push(
-          '<div class="rapor-siswa"' + (potongan.length ? ' style="page-break-before:always;break-before:page"' : '') + '>' +
-          rakitBodyRapor_(d) + '</div>'
+          '<div class="rapor-siswa rs' + idx + '"' + (idx ? ' style="page-break-before:always;break-before:page"' : '') + '>' +
+          isi + '</div>'
         );
         if (!contoh) contoh = d;
       } catch (err) {
@@ -6148,7 +6172,7 @@ function cetakRaporKelas() {
 
     const judul = `Rapor Kelas ${kelas} - ${contoh.semester} - ${contoh.tahunAjaran}`;
     w.document.open();
-    w.document.write(dokumenRapor_(judul, potongan.join("")));
+    w.document.write(dokumenRapor_(judul, potongan.join(""), cssHeader));
     w.document.close();
 
     // Kelengkapan aktif tetapi identitas lengkap siswa tidak ditemukan di Data Siswa = halaman identitasnya akan kosong sebagian
