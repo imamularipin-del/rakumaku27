@@ -5987,7 +5987,11 @@ cetakRapor = function (nis) {
 /* Cetak satu kelas membuka popup saat diklik, jadi data harus sudah siap sebelumnya */
 var kelAsliCetakKelas = cetakRaporKelas;
 cetakRaporKelas = function () {
-  if (kelCfg && (!kelCfg.aktif || kelSiswaMap)) { kelAsliCetakKelas(); return; }
+  // Sama seperti cetak per siswa: pastikan data siswa lengkap (NISN, status keluarga, anak ke, telepon, foto, dst.)
+  // sudah termuat. kelSiapkan tidak memanggil server lagi bila data masih segar (< 5 menit) dan tidak kosong.
+  if (kelCfg && !kelCfg.aktif) { kelAsliCetakKelas(); return; }
+  var segar = kelCfg && kelSiswaMap && kelSiswaList.length && Date.now() - kelSiswaTs < 300000;
+  if (segar) { kelAsliCetakKelas(); return; }
   notifLoading("Menyiapkan kelengkapan rapor...");
   kelSiapkan(function () { closeLoading(); kelAsliCetakKelas(); });
 };
@@ -6147,8 +6151,17 @@ function cetakRaporKelas() {
     w.document.write(dokumenRapor_(judul, potongan.join("")));
     w.document.close();
 
+    // Kelengkapan aktif tetapi identitas lengkap siswa tidak ditemukan di Data Siswa = halaman identitasnya akan kosong sebagian
+    const tanpaIdentitas = (kelKelasAktif(kelas) === true)
+      ? hasil.filter(d => d && !(kelSiswaMap && kelSiswaMap[String(d.nis)])).map(d => d.namaSiswa || d.nis)
+      : [];
+
     if (gagal.length) {
       notifWarning(`${potongan.length} rapor dibuat. Gagal (${gagal.length}): ` + gagal.slice(0, 5).join("; ") + (gagal.length > 5 ? "; ..." : ""));
+    } else if (tanpaIdentitas.length) {
+      notifWarning(`Rapor ${potongan.length} siswa siap, tetapi identitas lengkap belum ditemukan untuk: ` +
+        tanpaIdentitas.slice(0, 5).join("; ") + (tanpaIdentitas.length > 5 ? "; ..." : "") +
+        (kelSiswaErr ? ". Penyebab: " + kelSiswaErr : ". Cek NIS di sheet Data Siswa."));
     } else {
       notifSukses(`Rapor ${potongan.length} siswa siap. Di jendela cetak pilih "Simpan sebagai PDF".`);
     }
