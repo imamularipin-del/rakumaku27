@@ -36,7 +36,8 @@
     logUserAccess: 1,
     getKelengkapanConfig: 1, saveKelengkapanConfig: 1,
     getPengaturanNilaiSiswa: 1, simpanPengaturanNilaiSiswa: 1,
-    getPengaturanCatatanWali: 1, simpanPengaturanCatatanWali: 1
+    getPengaturanCatatanWali: 1, simpanPengaturanCatatanWali: 1,
+    getPengaturanQrSiswa: 1, simpanPengaturanQrSiswa: 1
   };
 
   function makeRunner(onOk, onFail) {
@@ -2380,6 +2381,19 @@
           <div id="setCwKelas" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-sm"></div>
         </div>
         <button onclick="simpanPengaturanCatatanWali()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">💾 Simpan Pengaturan</button>
+      </div>
+
+      <!-- Pengaturan QR Code identitas siswa pada rapor (admin) -->
+      <div id="kartuQrSiswa" class="bg-white p-6 rounded-xl shadow-lg space-y-3">
+        <h3 class="text-lg font-bold text-gray-800">🔳 QR Code Identitas Siswa pada Rapor</h3>
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input id="setTampilQrSiswa" type="checkbox" class="mt-1 w-4 h-4" checked>
+          <span>
+            <b>Tampilkan QR Code identitas siswa di rapor</b><br>
+            <small class="text-gray-500">Berisi nama, NIS, NISN, kelas, semester, dan tahun ajaran. Diletakkan di sebelah kiri tanda tangan Kepala Sekolah, dengan logo sekolah kecil di tengahnya. Berlaku untuk cetak guru/admin dan unduhan rapor siswa.</small>
+          </span>
+        </label>
+        <button onclick="simpanPengaturanQrSiswa()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">💾 Simpan Pengaturan</button>
       </div>
     </section>
       </main>
@@ -5405,10 +5419,25 @@ function rakitBodyRapor_(data) {
 
             <tr>
               <td colspan="2" style="padding-top:40px;">
-                Mengetahui:<br>
+                ${(() => {
+                  const blokKepsek = `Mengetahui:<br>
                 Kepala Sekolah,${ttdRuang_(qr && qr.kepsek)}
                 <strong>${data.identitas["Nama Kepala Sekolah"] || ""}</strong><br>
-                NIP. ${data.identitas["NIP Kepala Sekolah"] || ""}
+                NIP. ${data.identitas["NIP Kepala Sekolah"] || ""}`;
+                  const qrImg = data.tampilQrSiswa === true ? qrIdentitasImg_(data) : "";
+                  if (!qrImg) return blokKepsek;
+                  // QR identitas di pojok kiri (jauh dari stempel basah), sejajar vertikal dengan blok Kepala Sekolah; blok kepsek tetap di tengah halaman
+                  return `<div style="display:flex;align-items:center;">
+                    <div style="flex:1 1 0;text-align:left;">
+                      <div style="display:inline-block;text-align:center;line-height:1.15;">
+                        <img src="${qrImg}" alt="QR identitas siswa" style="display:block;width:22mm;height:22mm;margin:0 auto 1mm;">
+                        <span style="font-size:7pt;">QR Identitas Siswa</span>
+                      </div>
+                    </div>
+                    <div style="flex:0 0 auto;text-align:center;">${blokKepsek}</div>
+                    <div style="flex:1 1 0;"></div>
+                  </div>`;
+                })()}
               </td>
             </tr>
           </table>
@@ -6008,6 +6037,69 @@ function dokumenRapor_(judul, bodyHtml, cssTambahan) {
   return `<html><head><meta charset="utf-8"><title>${aman}</title><style>${CSS_RAPOR_}${cssTambahan || ""}</style></head><body>${kelWatermarkHtml()}${bodyHtml}<script>window.onload = function() { window.print(); };<\/script></body></html>`;
 }
 
+/* ---------- QR Code identitas siswa (kiri tanda tangan Kepala Sekolah) ---------- */
+const QR_LIB_URL_ = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
+let QR_LOGO_ = { url: "", img: null };
+
+// Memuat pustaka QR + logo sekolah (sekali saja, lalu disimpan). Tidak pernah gagal: bila ada yang tidak bisa dimuat,
+// QR tetap dibuat (tanpa logo) atau dilewati, dan rapor tetap tercetak.
+function qrSiapkan_(data, cfg) {
+  return new Promise(function (ok) {
+    if (!data || data.tampilQrSiswa !== true) return ok();
+    const batas = setTimeout(ok, 8000);   // jangan menahan cetak lebih dari 8 detik
+    const urlLogo = kelLogo((cfg && cfg.logoSekolah) || (data.identitas && data.identitas["Logo Sekolah"]) || "");
+    const lib = (typeof qrcode === "function") ? Promise.resolve() : muatSkrip_(QR_LIB_URL_).catch(function () {});
+    const logo = !urlLogo ? Promise.resolve(null)
+      : (QR_LOGO_.url === urlLogo && QR_LOGO_.img) ? Promise.resolve(QR_LOGO_.img)
+      : gambarCors_(urlLogo);
+    Promise.all([lib, logo]).then(function (r) {
+      QR_LOGO_ = { url: urlLogo, img: r[1] };
+      clearTimeout(batas); ok();
+    });
+  });
+}
+
+// Isi QR: nama, NIS, NISN, kelas, semester, tahun ajaran. Mengembalikan data URL PNG ("" bila tidak bisa dibuat).
+function qrIdentitasImg_(data) {
+  try {
+    if (typeof qrcode !== "function") return "";
+    const bagian = String(data.nis == null ? "" : data.nis).split("/").map(function (s) { return s.trim(); });
+    const nis = bagian[0] || "";
+    const nisn = bagian[1] || String((data.biodata && data.biodata["NISN"]) || "").trim();
+    const isi = [
+      "Nama: " + String(data.namaSiswa || "").trim(), "NIS: " + nis, nisn ? "NISN: " + nisn : "",
+      "Kelas: " + String(data.kelas || "").trim(), "Semester: " + String(data.semester || "").trim(),
+      "Tahun Ajaran: " + String(data.tahunAjaran || "").trim()
+    ].filter(Boolean).join("\n");
+
+    const logo = QR_LOGO_.img || null;
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+    const q = qrcode(0, logo ? "Q" : "M");   // "Q" = tahan tertutup ±25%, cukup aman untuk logo kecil di tengah dan modul tetap besar
+    q.addData(isi); q.make();
+
+    const n = q.getModuleCount(), mod = 8, tepi = 3 * mod, sisi = n * mod + 2 * tepi;
+    function gambar(denganLogo) {
+      const c = document.createElement("canvas");
+      c.width = c.height = sisi;
+      const x = c.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0, 0, sisi, sisi);
+      x.fillStyle = "#000";
+      for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(tepi + k * mod, tepi + r * mod, mod, mod);
+      if (denganLogo && logo && logo.naturalWidth) {
+        const kotak = Math.round(n * mod * 0.17);          // logo ±17% lebar QR (±4% luas termasuk bingkai putih), jauh di bawah batas level Q
+        const pad = Math.round(kotak * 0.10);
+        const tengah = sisi / 2, awal = Math.round(tengah - kotak / 2 - pad), lebarPutih = kotak + 2 * pad;
+        x.fillStyle = "#fff"; x.fillRect(awal, awal, lebarPutih, lebarPutih);
+        const skala = Math.min(kotak / logo.naturalWidth, kotak / logo.naturalHeight);
+        const w = logo.naturalWidth * skala, hh = logo.naturalHeight * skala;
+        x.drawImage(logo, tengah - w / 2, tengah - hh / 2, w, hh);
+      }
+      return c.toDataURL("image/png");
+    }
+    try { return gambar(true); } catch (e) { return gambar(false); }   // logo dari domain tanpa CORS -> QR tanpa logo
+  } catch (e) { return ""; }
+}
+
 // Cetak rapor kelas: setiap halaman tiap siswa diberi baris identitas (NIS/NISN - Nama - Kelas - Semester - Tahun Ajaran)
 // di margin atas, supaya lembar yang terpisah tidak tertukar saat dikemas ke map rapor. Memakai CSS "named page"
 // + margin box (Chrome/Edge 131 ke atas); browser yang belum mendukung hanya tidak menampilkan baris ini.
@@ -6058,12 +6150,19 @@ function cetakRapor(nis) {
           return;
         }
 
-        const judul = `/Info Rapor/= - ${data.nis} - ${data.namaSiswa} - ${data.kelas} - ${data.semester} - ${data.tahunAjaran}`;
-        w.document.write(dokumenRapor_(judul, rakitBodyRapor_(data)));
-        w.document.close();
+        // QR identitas butuh pustaka + logo dimuat dulu (jendela sudah dibuka supaya tidak diblokir browser)
+        qrSiapkan_(data, kelCfg).then(function () {
+          try {
+            const judul = `/Info Rapor/= - ${data.nis} - ${data.namaSiswa} - ${data.kelas} - ${data.semester} - ${data.tahunAjaran}`;
+            w.document.write(dokumenRapor_(judul, rakitBodyRapor_(data)));
+            w.document.close();
 
-        // 🟢 SUKSES
-        notifSukses("Rapor berhasil dibuat, silakan cetak");
+            // 🟢 SUKSES
+            notifSukses("Rapor berhasil dibuat, silakan cetak");
+          } catch (err2) {
+            notifError("Terjadi kesalahan saat membuat rapor: " + err2.message);
+          }
+        });
 
       } catch (err) {
         notifError("Terjadi kesalahan saat membuat rapor: " + err.message);
@@ -6143,6 +6242,11 @@ function cetakRaporKelas() {
   }
 
   function gabungkan() {
+    if (w.closed) return;
+    qrSiapkan_(hasil.find(function (x) { return x; }), kelCfg).then(gabungkanInti);
+  }
+
+  function gabungkanInti() {
     if (w.closed) return;
     const potongan = [];
     let contoh = null;
@@ -7836,7 +7940,7 @@ function loadAppInfo() {
       setVal("appDeveloper", data["Developer"]);
       setVal("appStatus", data["Status"] || "Online");
       var rl = (localStorage.getItem("roleUser") || "").toLowerCase();
-      if (rl === "admin" || rl === "superadmin") { loadPengaturanNilai(); loadPengaturanCatatanWali(); }
+      if (rl === "admin" || rl === "superadmin") { loadPengaturanNilai(); loadPengaturanCatatanWali(); loadPengaturanQrSiswa(); }
 
       // ================= SIDEBAR =================
       setText("appName", data["Nama Aplikasi"]);
@@ -7908,6 +8012,25 @@ function simpanPengaturanNilai() {
     .withSuccessHandler(function (msg) { closeLoading(); notifSukses(msg || "Pengaturan tersimpan"); })
     .withFailureHandler(function (err) { closeLoading(); notifError("Gagal menyimpan: " + (err.message || err)); })
     .simpanPengaturanNilaiSiswa(aktif, kkm, kkmKelas);
+}
+
+function loadPengaturanQrSiswa() {
+  google.script.run
+    .withSuccessHandler(function (p) {
+      var c = document.getElementById("setTampilQrSiswa");
+      if (c && p) c.checked = p.tampil !== false;
+    })
+    .withFailureHandler(function (err) { console.log("Pengaturan QR siswa:", err); })
+    .getPengaturanQrSiswa();
+}
+
+function simpanPengaturanQrSiswa() {
+  var tampil = document.getElementById("setTampilQrSiswa").checked;
+  notifLoading("Menyimpan pengaturan...");
+  google.script.run
+    .withSuccessHandler(function (msg) { closeLoading(); notifSukses(msg || "Pengaturan tersimpan"); })
+    .withFailureHandler(function (err) { closeLoading(); notifError("Gagal menyimpan: " + (err.message || err)); })
+    .simpanPengaturanQrSiswa(tampil);
 }
 
 function loadPengaturanCatatanWali() {
@@ -9880,6 +10003,8 @@ async function unduhRaporSaya() {
     try { cfg = JSON.parse(data.kelengkapan || "{}"); } catch (e) {}
     // gambar tanda tangan & stempel diganti QR untuk unduhan siswa
     cfg = Object.assign({}, KEL_DEF, cfg, { ttdImg: "", stempelImg: "", qrKepsek: data.qrSiswa.kepsek.img });
+
+    await qrSiapkan_(data, cfg);   // pustaka QR sudah dimuat di atas; di sini memuat logo sekolah untuk QR identitas
 
     const lama = kelCfg;
     let isi;
