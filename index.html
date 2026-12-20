@@ -1952,6 +1952,44 @@
       <h2 class="text-xl font-bold mb-1 text-gray-700">🗂️ Tutup Semester &amp; Backup</h2>
       <p id="smtStatus" class="text-sm text-gray-600 mb-4" aria-live="polite">Memuat periode aktif...</p>
 
+      <details class="mb-4 border border-blue-200 bg-blue-50 rounded-lg p-4 text-sm text-gray-700">
+        <summary class="cursor-pointer font-semibold text-blue-800">📘 Petunjuk Backup &amp; Pulihkan — baca dulu sebelum memakai</summary>
+        <div class="mt-3 space-y-4">
+          <div>
+            <p class="font-semibold">A. Backup JSON (aman, tidak mengubah data)</p>
+            <ul class="list-disc pl-5 space-y-1 mt-1">
+              <li><b>Kapan:</b> sebelum Tutup Semester (otomatis ikut diunduh), sebelum mengubah data dalam jumlah besar, dan sebelum memindahkan aplikasi ke spreadsheet atau akun lain.</li>
+              <li><b>Isi file:</b> semua sheet (nilai, absensi, data siswa, TP, catatan wali, dll.) kecuali <i>Users</i> dan <i>LogAkses</i>, ditambah pengaturan: perbandingan nilai &amp; KKM, kelengkapan rapor, catatan wali kelas, dan QR identitas.</li>
+              <li><b>Tidak ikut:</b> folder foto siswa, mode maintenance, riwayat salinan Drive, serta data login pengguna.</li>
+              <li><b>Simpan dengan aman:</b> file ini berisi data pribadi siswa. Simpan di Drive/penyimpanan yang tidak dibagikan, jangan dikirim lewat grup, dan simpan lebih dari satu salinan. Nama file memuat tahun ajaran, semester, dan waktu pembuatan.</li>
+            </ul>
+          </div>
+          <div>
+            <p class="font-semibold">B. Pulihkan dari Backup JSON (menimpa data, teliti dulu)</p>
+            <p class="mt-1"><b>Yang berubah:</b> hanya <b>nilai &amp; absensi</b> pada semua sheet nilai dan sheet Absensi, serta <b>Semester &amp; Tahun Ajaran aktif</b> yang disamakan dengan file. Data siswa, TP, catatan wali, dan pengguna <b>tidak diubah</b>.</p>
+            <ul class="list-disc pl-5 space-y-1 mt-1">
+              <li>Pencocokan per <b>NIS</b>. Siswa yang ada di file akan ditimpa nilainya; siswa yang ada di file tetapi sudah tidak ada di sheet ditambahkan kembali; siswa baru yang tidak ada di file dibiarkan.</li>
+              <li>Sheet yang judul kolomnya tidak sama dengan file dilewati dan disebutkan dalam pesan hasil.</li>
+              <li>Pengaturan (KKM, kelengkapan rapor, catatan wali, QR) <b>hanya dipulihkan jika kotak centangnya dipilih</b> pada jendela konfirmasi. Pengaturan yang sedang dipakai akan ditimpa.</li>
+              <li>Sebelum memulihkan, sistem otomatis membuat <b>salinan spreadsheet “SEBELUM PULIH”</b> di Google Drive (tautannya muncul pada daftar “Salinan di Google Drive”). Bila hasilnya keliru, data dapat diambil dari salinan itu.</li>
+            </ul>
+            <p class="mt-2 font-semibold">Daftar periksa sebelum menekan Pulihkan:</p>
+            <ol class="list-decimal pl-5 space-y-1 mt-1">
+              <li>File yang dipilih benar: cocokkan <b>tahun ajaran, semester, dan tanggal pembuatan</b> pada jendela konfirmasi.</li>
+              <li>Beri tahu guru agar <b>tidak sedang menginput nilai</b> selama proses berlangsung.</li>
+              <li>Unduh <b>backup terbaru</b> dari kondisi sekarang lebih dulu bila data saat ini masih diperlukan.</li>
+              <li>Jangan menutup atau memuat ulang halaman sampai muncul pesan “Selesai”.</li>
+            </ol>
+            <p class="mt-2 font-semibold">Setelah selesai:</p>
+            <ol class="list-decimal pl-5 space-y-1 mt-1">
+              <li>Periksa Semester &amp; Tahun Ajaran di <b>Identitas Sekolah</b>.</li>
+              <li>Buka nilai dan absensi beberapa siswa, lalu <b>cetak satu rapor</b> sebagai contoh.</li>
+              <li>Baca pesan hasil: bila ada sheet “dilewati” atau pengaturan “tidak valid”, periksa sebelum dipakai.</li>
+            </ol>
+          </div>
+        </div>
+      </details>
+
       <button type="button" onclick="smtBackup()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-semibold">⬇️ Unduh Backup JSON</button>
 
       <div class="mt-5 border border-red-200 bg-red-50 rounded-lg p-4 text-sm text-gray-700">
@@ -1962,6 +2000,7 @@
 
       <div class="mt-5 text-sm text-gray-700">
         <label class="font-semibold" for="smtFile">Pulihkan nilai &amp; absensi dari backup JSON</label>
+        <div class="text-xs text-gray-500">Backup juga memuat pengaturan aplikasi (KKM, kelengkapan rapor, catatan wali, QR). Pengaturan hanya dipulihkan bila Anda mencentangnya saat konfirmasi.</div>
         <input type="file" id="smtFile" accept=".json,application/json" onchange="smtPulihkan(this)" class="block mt-1">
       </div>
 
@@ -5431,7 +5470,7 @@ function rakitBodyRapor_(data) {
                     <div style="flex:1 1 0;text-align:left;">
                       <div style="display:inline-block;text-align:center;line-height:1.15;">
                         <img src="${qrImg}" alt="QR identitas siswa" style="display:block;width:28mm;height:28mm;margin:0 auto 1mm;">
-                        <span style="font-size:7pt;">Identitas Siswa</span>
+                        <span style="font-size:7pt;">QR Identitas Siswa</span>
                       </div>
                     </div>
                     <div style="flex:0 0 auto;text-align:center;">${blokKepsek}</div>
@@ -5990,19 +6029,53 @@ async function smtPulihkan(input) {
   let data;
   try { data = JSON.parse(await file.text()); } catch (e) { notifError("File bukan JSON yang valid."); return; }
   if (!data || data.aplikasi !== "Rakumaku") { notifError("Ini bukan file backup Rakumaku."); return; }
-  const jawab = await Swal.fire({
+  // Pengaturan di dalam file (file lama tidak punya) - ditawarkan sebagai pilihan, bawaan TIDAK dicentang
+  const NAMA_PENGATURAN = {
+    PENGATURAN_NILAI_SISWA: "perbandingan nilai &amp; KKM", KELENGKAPAN_RAPOR: "kelengkapan rapor",
+    TAMPIL_CATATAN_WALI: "catatan wali kelas", TAMPIL_QR_SISWA: "QR identitas siswa"
+  };
+  const daftarPengaturan = (data.pengaturan && typeof data.pengaturan === "object")
+    ? Object.keys(data.pengaturan).filter(k => NAMA_PENGATURAN[k]).map(k => NAMA_PENGATURAN[k]) : [];
+  const dibuat = data.dibuat ? new Date(data.dibuat) : null;
+  const tglFile = dibuat && !isNaN(dibuat) ? dibuat.toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" }) : "tidak diketahui";
+  const jmlSheet = data.sheets && typeof data.sheets === "object" ? Object.keys(data.sheets).length : 0;
+  const periodeFile = String(data.tahunAjaran) + " " + String(data.semester);
+  const beda = smtInfo && (smtInfo.tahun !== data.tahunAjaran || smtInfo.semester !== data.semester);
+  const opsi = {
     icon: "warning",
-    title: "Pulihkan " + data.tahunAjaran + " " + data.semester + "?",
-    text: "Nilai dan absensi sekarang akan ditimpa. Ketik PULIH untuk melanjutkan.",
+    title: "Pulihkan backup ini?",
     input: "text", showCancelButton: true, confirmButtonText: "Pulihkan", cancelButtonText: "Batal",
     inputValidator: v => v === "PULIH" ? undefined : "Ketik PULIH (huruf besar)"
-  });
+  };
+  opsi.html =
+    '<div style="text-align:left;font-size:14px;line-height:1.5">' +
+    "<b>File:</b> periode " + kelEsc(periodeFile) + ", dibuat " + kelEsc(tglFile) + ", " + jmlSheet + " sheet.<br>" +
+    (smtInfo ? "<b>Periode aktif sekarang:</b> " + kelEsc(smtInfo.tahun + " " + smtInfo.semester) + ".<br>" : "") +
+    (beda ? '<div style="margin:8px 0;padding:8px;border-radius:6px;background:#fef3c7;color:#92400e">⚠️ Periode file <b>berbeda</b> dari periode aktif. Setelah dipulihkan, periode aktif akan diubah menjadi ' + kelEsc(periodeFile) + ".</div>" : "") +
+    '<ul style="margin:8px 0 0 18px;padding:0">' +
+    "<li>Nilai &amp; absensi sekarang akan <b>ditimpa</b> (data siswa, TP, catatan wali, dan pengguna tidak berubah).</li>" +
+    "<li>Salinan “SEBELUM PULIH” dibuat otomatis di Google Drive.</li>" +
+    "<li>Pastikan guru tidak sedang menginput nilai, dan jangan tutup halaman sampai selesai.</li></ul>" +
+    (daftarPengaturan.length
+      ? '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;cursor:pointer">' +
+        '<input type="checkbox" id="smtPulihPengaturan" style="margin-top:4px">' +
+        "<span>Pulihkan juga pengaturan dari file ini (" + daftarPengaturan.join(", ") + "). Pengaturan yang sedang dipakai akan ditimpa.</span></label>"
+      : "") +
+    '<div style="margin-top:12px">Ketik <b>PULIH</b> untuk melanjutkan.</div></div>';
+  if (daftarPengaturan.length) {
+    opsi.preConfirm = () => ({ pengaturan: !!(document.getElementById("smtPulihPengaturan") || {}).checked });
+  }
+  const jawab = await Swal.fire(opsi);
   if (!jawab.isConfirmed) return;
+  const denganPengaturan = !!(daftarPengaturan.length && jawab.value && jawab.value.pengaturan);
   notifLoading("Memulihkan data. Jangan tutup halaman...");
   try {
-    const h = await smtPanggil_("pulihkanBackupJson", data);
+    const h = await smtPanggil_("pulihkanBackupJson", data, denganPengaturan);
     closeLoading();
-    smtSelesai_(h.dipulihkan + " sheet dipulihkan." + (h.dilewati.length ? " Dilewati (tidak cocok): " + h.dilewati.join(", ") : ""));
+    smtSelesai_(h.dipulihkan + " sheet dipulihkan." +
+      (h.dilewati.length ? " Dilewati (tidak cocok): " + h.dilewati.join(", ") + "." : "") +
+      (denganPengaturan ? " Pengaturan dipulihkan: " + (h.pengaturan || 0) + "." : "") +
+      ((h.pengaturanDilewati || []).length ? " Pengaturan dilewati (tidak valid): " + h.pengaturanDilewati.join(", ") + "." : ""));
   } catch (e) {
     closeLoading();
     notifError("Pemulihan gagal: " + (e.message || e));
